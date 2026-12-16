@@ -1,0 +1,142 @@
+// Read-only queries over `state` and `ui`. No mutations, no DOM.
+
+import { OWNER, PHASE, PODIUM_POSITIONS, READY_RATIO } from './config.js';
+import { betSignature, sumPoints } from './model.js';
+import { getCard, state, ui } from './state.js';
+
+export { getCard };
+
+/* ---------- Players ---------- */
+
+export const getPlayer = (id) => state.players.find((p) => p.id === id);
+export const getCurrentPlayer = () => getPlayer(state.currentPlayerId);
+export const getActivePlayers = () => state.players.filter((p) => p.active);
+export const playerName = (id, fallback = 'Player') => getPlayer(id)?.name ?? fallback;
+export const findPlayerByName = (name) => state.players.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+
+export const getRankedPlayers = () =>
+  [...state.players].sort((a, b) => getPlayerPoints(b.id) - getPlayerPoints(a.id));
+
+/** Majority of active players needed to settle a vote immediately. */
+export const getStrictMajority = () => Math.floor(Math.max(1, getActivePlayers().length) / 2) + 1;
+
+export function getReadyStatus() {
+  const activeIds = getActivePlayers().map((p) => p.id);
+  return {
+    activeCount: activeIds.length,
+    readyCount: state.round.readyPlayerIds.filter((id) => activeIds.includes(id)).length,
+    needed: Math.max(1, Math.ceil(activeIds.length * READY_RATIO)),
+  };
+}
+
+/* ---------- Cards ---------- */
+
+/** Player who currently holds the card (resolving stakes), or OWNER.BOUNTY. */
+export const cardHolderId = (card) => (card.currentOwnerId === OWNER.STAKED ? card.stakedOwnerId : card.currentOwnerId);
+
+export const getCards = (ids) => ids.map(getCard).filter(Boolean);
+export const sumCardPoints = (ids) => sumPoints(getCards(ids));
+
+export const getBountyCards = () => state.cards.filter((c) => c.currentOwnerId === OWNER.BOUNTY);
+
+/** Cards a player holds, including ones staked on open bets. */
+export const getAllOwnedCards = (playerId) => state.cards.filter((c) => cardHolderId(c) === playerId);
+
+/** Cards a player unlocked that someone else (or the Bounty Pile) now holds. */
+export const getGhostedCards = (playerId) =>
+  state.cards.filter((c) => c.originallyUnlockedBy === playerId && cardHolderId(c) !== playerId);
+
+export const getPlayerPoints = (playerId) => sumPoints(getAllOwnedCards(playerId));
+
+export function getCounterStage(betId) {
+  const entry = ui.counterStaging[betId];
+  return { positiveIds: entry?.positiveIds ?? [], curseId: entry?.curseId ?? null };
+}
+
+const hasStagedCounter = (betId) => {
+  const stage = getCounterStage(betId);
+  return stage.positiveIds.length > 0 || Boolean(stage.curseId);
+};
+
+export const isCardStaged = (cardId) =>
+  ui.wagerStagingCardIds.includes(cardId) ||
+  Object.keys(ui.counterStaging).some((betId) => {
+    const stage = getCounterStage(betId);
+    return stage.positiveIds.includes(cardId) || stage.curseId === cardId;
+  });
+
+/** Cards in hand that can still be dragged (staged cards are hidden from the current player's hand). */
+export const getPlayableHand = (playerId) =>
+  state.cards.filter((c) => c.currentOwnerId === playerId && (playerId !== state.currentPlayerId || !isCardStaged(c.id)));
+
+/* ---------- Bets ---------- */
+
+export const getBet = (id) => state.round.bets.find((b) => b.id === id) || state.pastBets.find((b) => b.id === id);
+export const isCurrentRoundBet = (bet) => state.round.bets.some((b) => b.id === bet.id);
+export const hasPlayerBet = (playerId) => state.round.bets.some((b) => b.bettorId === playerId);
+export const hasPlayerCountered = (playerId) => state.round.bets.some((b) => b.counter?.challengerId === playerId);
+
+export const isDuplicateRoundBet = (candidate) => {
+  const signature = betSignature(candidate);
+  return state.round.bets.some((b) => betSignature(b) === signature);
+};
+
+/** Whether the current player may drop cards onto this bet to counter it. */
+export function canCounterBet(bet) {
+  const me = state.currentPlayerId;
+  return (
+    state.round.phase === PHASE.OPEN &&
+    isCurrentRoundBet(bet) &&
+    !bet.counter &&
+    !bet.settled &&
+    bet.bettorId !== me &&
+    !hasPlayerCountered(me) &&
+    // Only one counter can be staged at a time.
+    (hasStagedCounter(bet.id) || !Object.keys(ui.counterStaging).some((id) => id !== bet.id && hasStagedCounter(id)))
+  );
+}
+
+export function countBetVotes(bet) {
+  const votes = Object.values(bet.votes || {});
+  return { yes: votes.filter((v) => v === 'YES').length, no: votes.filter((v) => v === 'NO').length };
+}
+
+/* ---------- Podium & resolution ---------- */
+
+export const getResolution = (roundNum) => state.roundResolutions[roundNum];
+
+export const getActivePodiumPositions = () => PODIUM_POSITIONS.slice(0, Math.min(3, state.players.length));
+
+export const isPodiumComplete = (res) =>
+  !res?.podium?.slots || getActivePodiumPositions().every((pos) => res.podium.slots[pos.key]?.settled);
+
+export function countPodiumVotes(slot) {
+  const counts = {};
+  Object.values(slot?.votes || {}).forEach((candidateId) => {
+    if (candidateId) counts[candidateId] = (counts[candidateId] || 0) + 1;
+  });
+  return counts;
+}
+
+export const getClaimedPodiumPlayerIds = (res) =>
+  Object.values(res?.podium?.slots || {})
+    .filter((slot) => slot.settled && slot.winnerId && slot.winnerId !== 'VOID')
+    .map((slot) => slot.winnerId);
+
+/* ---------- Nominations ---------- */
+
+export const getNomination = (id) => state.nominations.find((n) => n.id === id);
+
+/** Number of co-signs that counts as unanimous: every other active player (minimum 2). */
+export const getNominationQuorum = (nom) =>
+  Math.max(2, getActivePlayers().filter((p) => p.id !== nom.targetId).length);
+
+/** Curse value scales with votes: 2 co-signs = -1, majority = -2, unanimous = -3. */
+export function cursePointsFor(cosignCount, quorum) {
+  if (cosignCount >= quorum) return -3;
+  if (cosignCount >= Math.floor(quorum / 2) + 1) return -2;
+  return -1;
+}
+
+export const isLegendaryAwardTaken = (awardKey) =>
+  state.cards.some((c) => c.legendaryKey === awardKey) || state.nominations.some((n) => n.legendaryKey === awardKey);

@@ -1,0 +1,162 @@
+/* Design tokens, page base, typography, pixel boxes and buttons. */
+
+:root {
+  /* Natural browns */
+  --ink: #2d1f14;
+  --ink-rgb: 45 31 20;
+  --ink-muted: #6b5340;
+  --bg-linen: #ede3d0;
+  --bg-dot: #d6c4a8;
+  --surface-heart: #faf5ea;
+  --surface-rail: #e5d7be;
+  --brown-soft: #d9c5a7;
+  --brown-bark: #8a5a36;
+  --brown-sand: #a88a68;
+
+  /* Natural golds */
+  --gold-light: #f4e4b5;
+  --gold-mid: #e6c267;
+  --gold-rich: #c9962c;
+
+  /* Natural greens */
+  --green-pale: #e4ecda;
+  --green-sage: #b8cf9e;
+  --green-moss: #9bb87e;
+  --green-forest: #3f6336;
+
+  /* Natural oranges */
+  --orange-pale: #f7e3d0;
+  --orange-clay: #e3a878;
+  --orange-burnt: #cf7a42;
+  --orange-rust: #b3522b;
+
+  /* Default (md) card size; size-* classes override per card. */
+  --card-w: 132px;
+  --card-h: 184px;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --card-w: 108px;
+    --card-h: 150px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background-color: var(--bg-linen);
+  background-image:
+    radial-gradient(var(--bg-dot) 2px, transparent 2px),
+    radial-gradient(var(--bg-dot) 2px, var(--bg-linen) 2px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+}
+
+svg.pixel-art {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+/* Pixel boxes & buttons: hard ink border + offset shadow */
+.px-box {
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.px-box-lg {
+  border: 3px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.px-box-soft {
+  border: 2px solid rgb(var(--ink-rgb) / 0.45);
+  box-shadow: 3px 3px 0 rgb(var(--ink-rgb) / 0.22);
+}
+
+.px-btn {
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.14s ease, opacity 0.14s ease;
+  cursor: pointer;
+}
+
+.px-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.px-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.px-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Scrollbars */
+.feed-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.feed-scroll::-webkit-scrollbar-track {
+  background: var(--surface-rail);
+  border-left: 1px solid rgb(var(--ink-rgb) / 0.15);
+}
+
+.feed-scroll::-webkit-scrollbar-thumb {
+  background: var(--brown-sand);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+}
+
+.feed-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--brown-bark);
+}
+
+/* Vote timer */
+.vote-timer-bar {
+  background-color: var(--green-forest);
+}
+
+.vote-timer-bar.is-urgent {
+  background-color: var(--orange-rust);
+}
+
+/* Header presence pill (toggled by renderHeader) */
+.presence-pill {
+  background-color: var(--green-sage);
+}
+
+.presence-pill .presence-dot {
+  background-color: var(--green-forest);
+}
+
+.presence-pill.is-away {
+  background-color: var(--surface-rail);
+}
+
+.presence-pill.is-away .presence-dot {
+  background-color: #9c8269;
+}

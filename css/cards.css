@@ -1,0 +1,267 @@
+/* TCG cards: 3D scene, sizes, rarities, curse/holo/legendary finishes, foil underlay. */
+
+.tcg-card-scene {
+  /* Per-size face metrics; size-* classes override these. */
+  --face-radius: 10px;
+  --face-border: 2px;
+  --face-shadow: 4px;
+  --face-ring: 2px;
+
+  position: relative;
+  flex-shrink: 0;
+  width: var(--card-w);
+  height: var(--card-h);
+  perspective: 900px;
+}
+
+.tcg-card-scene.size-xxs {
+  --card-w: 58px;
+  --card-h: 80px;
+  --face-radius: 6px;
+  --face-border: 1.5px;
+  --face-shadow: 2px;
+  --face-ring: 1.5px;
+}
+
+.tcg-card-scene.size-xs {
+  --card-w: 78px;
+  --card-h: 108px;
+  --face-radius: 7px;
+  --face-shadow: 2px;
+  --face-ring: 1.5px;
+}
+
+.tcg-card-scene.size-sm {
+  --card-w: 102px;
+  --card-h: 142px;
+}
+
+.tcg-card-scene.size-lg {
+  --card-w: 264px;
+  --card-h: 368px;
+  --face-radius: 14px;
+  --face-border: 3px;
+  --face-shadow: 8px;
+  --face-ring: 3px;
+}
+
+.tcg-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.tcg-card-scene.is-tilting .tcg-card-inner {
+  transition: transform 0.08s ease-out;
+}
+
+.tcg-card-scene.is-flipped .tcg-card-inner {
+  transform: rotateY(180deg);
+}
+
+.tcg-card-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: var(--face-border) solid var(--ink);
+  border-radius: var(--face-radius);
+  box-shadow: var(--face-shadow) var(--face-shadow) 0 var(--ink);
+  background-color: #f5ebd8;
+}
+
+.tcg-card-back {
+  transform: rotateY(180deg);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--brown-soft) 0px,
+    var(--brown-soft) 8px,
+    #e8dbc3 8px,
+    #e8dbc3 16px
+  );
+}
+
+/* Rarity card stock */
+.tcg-card-scene.rarity-1 .tcg-card-front { background: linear-gradient(155deg, #f8f0df 0%, #e2d0b1 100%); }
+.tcg-card-scene.rarity-2 .tcg-card-front { background: linear-gradient(155deg, #fae8d5 0%, #e5b284 100%); }
+.tcg-card-scene.rarity-3 .tcg-card-front { background: linear-gradient(155deg, #fbf0ca 0%, var(--gold-mid) 100%); }
+.tcg-card-scene.rarity-mint .tcg-card-front { background: linear-gradient(155deg, #eaf3df 0%, var(--green-sage) 100%); }
+
+/* Cursed "hot potato" cards: charred stock, ember border, cracks */
+.tcg-card-scene.is-cursed .tcg-card-front {
+  background: linear-gradient(155deg, #3c2620 0%, #261612 60%, #1a0e0b 100%);
+  border-color: #8f2d14;
+  box-shadow:
+    var(--face-shadow) var(--face-shadow) 0 #1a0e0b,
+    inset 0 0 0 var(--face-ring) rgb(217 94 48 / 0.6);
+}
+
+.tcg-curse-cracks {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.48;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M8 0L14 16L6 28L18 44L10 64' fill='none' stroke='%23e06338' stroke-width='1.3' stroke-opacity='0.75'/%3E%3Cpath d='M52 0L44 18L56 32L42 50L48 64' fill='none' stroke='%23b33d1e' stroke-width='1.2' stroke-opacity='0.7'/%3E%3Cpath d='M14 16L28 22L36 14' fill='none' stroke='%23e06338' stroke-width='1' stroke-opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+
+/* Foil finishes: Silver Star Holo (unanimous 5 PT) and purple/gold Legendary */
+.tcg-card-scene.is-holo {
+  --foil-ring: rgb(255 255 255 / 0.95);
+  --foil-opacity: 0.85;
+  --foil-speed: 5.2s;
+  --foil-sheen: linear-gradient(
+    122deg,
+    rgb(255 255 255 / 0.1) 0%,
+    rgb(226 232 240 / 0.5) 18%,
+    rgb(255 255 255 / 0.85) 34%,
+    rgb(148 163 184 / 0.35) 48%,
+    rgb(241 245 249 / 0.78) 64%,
+    rgb(203 213 225 / 0.42) 80%,
+    rgb(255 255 255 / 0.14) 100%
+  );
+  --foil-glow-core: rgb(255 255 255 / 0.92);
+  --foil-glow-mid: rgb(226 232 240 / 0.45);
+}
+
+.tcg-card-scene.is-legendary {
+  --foil-ring: rgb(255 240 194 / 0.95);
+  --foil-opacity: 0.9;
+  --foil-speed: 4.8s;
+  --foil-sheen: linear-gradient(
+    122deg,
+    rgb(255 236 179 / 0.18) 0%,
+    rgb(192 132 252 / 0.52) 22%,
+    rgb(253 224 71 / 0.78) 42%,
+    rgb(147 51 234 / 0.4) 60%,
+    rgb(254 240 138 / 0.76) 78%,
+    rgb(216 180 254 / 0.25) 100%
+  );
+  --foil-glow-core: rgb(255 251 214 / 0.92);
+  --foil-glow-mid: rgb(216 180 254 / 0.48);
+}
+
+.tcg-card-scene.is-holo .tcg-card-front {
+  background: linear-gradient(145deg, #f1f5f9 0%, #cbd5e1 48%, #94a3b8 100%);
+}
+
+.tcg-card-scene.is-legendary .tcg-card-front {
+  background: linear-gradient(145deg, #f3e8ff 0%, #c084fc 42%, var(--gold-mid) 82%, #9333ea 100%);
+}
+
+.tcg-card-scene:is(.is-holo, .is-legendary) .tcg-card-front {
+  box-shadow:
+    var(--face-shadow) var(--face-shadow) 0 var(--ink),
+    inset 0 0 0 var(--face-ring) var(--foil-ring);
+}
+
+/* Foil and star layers sit at z-index 1, under card content (z-index 2). */
+.tcg-foil-underlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    rgb(255 248 214 / 0.52) 0%,
+    rgb(230 194 103 / 0.24) 36%,
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+  transition: opacity 0.2s ease;
+}
+
+.tcg-card-scene:is(.is-tilting, .drag-active) .tcg-foil-underlay {
+  opacity: 1;
+}
+
+.tcg-card-scene:is(.is-holo, .is-legendary) .tcg-foil-underlay {
+  opacity: var(--foil-opacity);
+  background:
+    var(--foil-sheen),
+    radial-gradient(
+      circle at var(--mx, 50%) var(--my, 50%),
+      var(--foil-glow-core) 0%,
+      var(--foil-glow-mid) 35%,
+      transparent 70%
+    );
+  background-size: 230% 230%, 100% 100%;
+  animation: holoShimmer var(--foil-speed) ease-in-out infinite;
+}
+
+.tcg-card-scene:is(.is-holo, .is-legendary):is(.is-tilting, .drag-active) .tcg-foil-underlay {
+  opacity: 1;
+  background-position: var(--mx, 50%) var(--my, 50%), 50% 50%;
+  animation: none;
+}
+
+.tcg-holo-stars {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.62;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M10 3L11.7 8.3L17 10L11.7 11.7L10 17L8.3 11.7L3 10L8.3 8.3Z' fill='%23ffffff' fill-opacity='0.88'/%3E%3Cpath d='M35 8L36.4 11.8L40.4 12L37.2 14.4L38.3 18.2L35 16L31.7 18.2L32.8 14.4L29.6 12L33.6 11.8Z' fill='%23fef3c7' fill-opacity='0.75'/%3E%3Cpath d='M23 21L24 24L27 25L24 26L23 29L22 26L19 25L22 24Z' fill='%23ffffff' fill-opacity='0.8'/%3E%3Cpath d='M39 30L40.5 34.5L45 36L40.5 37.5L39 42L37.5 37.5L33 36L37.5 34.5Z' fill='%23ffffff' fill-opacity='0.82'/%3E%3Cpath d='M11 33L12.1 35.8L15 36L12.7 37.8L13.5 40.6L11 39L8.5 40.6L9.3 37.8L7 36L9.9 35.8Z' fill='%23fde68a' fill-opacity='0.72'/%3E%3C/svg%3E");
+  background-size: 46px 46px;
+  background-position: var(--sx, 0px) var(--sy, 0px);
+  animation: starDrift 4.4s ease-in-out infinite;
+  transition: opacity 0.2s ease;
+}
+
+.tcg-card-scene:is(.size-xs, .size-xxs) .tcg-holo-stars {
+  background-size: 30px 30px;
+}
+
+.tcg-card-scene:is(.is-holo, .is-legendary):is(.is-tilting, .drag-active) .tcg-holo-stars {
+  opacity: 0.92;
+  animation: none;
+}
+
+@keyframes holoShimmer {
+  0%   { background-position: 0% 50%, 0% 0%; }
+  50%  { background-position: 100% 50%, 100% 100%; }
+  100% { background-position: 0% 50%, 0% 0%; }
+}
+
+@keyframes starDrift {
+  0%, 100% { opacity: 0.48; }
+  50%      { opacity: 0.78; }
+}
+
+/* Lost-in-wagers ghost cards in the album */
+.tcg-card-scene.ghosted-card {
+  opacity: 0.62;
+  filter: saturate(0.35);
+}
+
+/* Nomination spotlight blocks in the feed */
+.nom-gold-card,
+.nom-legendary-card {
+  border: 3px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink), inset 0 0 0 2px var(--nom-ring);
+}
+
+.nom-gold-card {
+  --nom-ring: rgb(255 250 230 / 0.85);
+  background: linear-gradient(135deg, #fcf2cf 0%, #f3d786 54%, #e5bc55 100%);
+}
+
+.nom-legendary-card {
+  --nom-ring: rgb(255 248 220 / 0.9);
+  background: linear-gradient(135deg, #f3e4ff 0%, #d8b4fe 48%, #f3d078 100%);
+}
+
+.nom-curse-card {
+  color: var(--surface-heart);
+  background: linear-gradient(to bottom right, #3b211b, #2a1612, #1f0f0c);
+  border: 3px solid #8f2d14;
+  box-shadow: 5px 5px 0 #1a0e0b;
+}

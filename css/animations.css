@@ -1,0 +1,56 @@
+/* Visual feedback animations (the app is silent by design; motion carries feedback). */
+
+@keyframes feedPop {
+  0%   { transform: translateY(12px) scale(0.98); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes stampSlam {
+  0%   { transform: scale(1.9) rotate(-8deg); opacity: 0; }
+  65%  { transform: scale(0.95) rotate(-2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+}
+
+@keyframes cardSlap {
+  0%   { transform: scale(1.18) translateY(-8px); }
+  55%  { transform: scale(0.94) translateY(2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes mintPop {
+  0%   { transform: scale(0.45) rotateY(180deg); opacity: 0; }
+  62%  { transform: scale(1.06) rotateY(-10deg); opacity: 1; }
+  100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+}
+
+@keyframes toastIn {
+  0%   { transform: translateX(16px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes timerPulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.05); }
+}
+
+.animate-feed-pop  { animation: feedPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-stamp     { animation: stampSlam 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-slap      { animation: cardSlap 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.animate-mint-pop  { animation: mintPop 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-toast     { animation: toastIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+.timer-urgent {
+  background-color: var(--orange-rust) !important;
+  color: var(--surface-heart) !important;
+  animation: timerPulse 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

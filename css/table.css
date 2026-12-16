@@ -1,0 +1,128 @@
+/* Tabletop interactions: hand deck slots, drag physics, drop zones, hand view modes. */
+
+.deck-card-slot {
+  position: relative;
+  z-index: 10;
+  cursor: grab;
+  will-change: transform;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease,
+    filter 0.2s ease,
+    margin 0.2s ease;
+}
+
+.deck-card-slot:active {
+  cursor: grabbing;
+}
+
+.deck-card-slot:hover {
+  z-index: 45 !important;
+  transform: translate(-10px, -6px) rotate(0deg) scale(1.06) !important;
+  filter: drop-shadow(8px 12px 0 rgb(var(--ink-rgb) / 0.32));
+}
+
+.deck-card-slot.is-dragging-source {
+  opacity: 0.2;
+  pointer-events: none;
+  filter: grayscale(0.8);
+}
+
+.drag-floating-card {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(12px 16px 0 rgb(var(--ink-rgb) / 0.38));
+}
+
+/* Drop zones light up while a card is dragged */
+.drop-zone {
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.drop-zone.drag-eligible {
+  border-color: var(--ink) !important;
+  border-style: dashed !important;
+  background-color: var(--gold-light) !important;
+  box-shadow: 4px 4px 0 var(--ink), inset 0 0 0 2px var(--gold-rich);
+}
+
+.drop-zone.drag-over {
+  border-color: var(--ink) !important;
+  border-style: solid !important;
+  background-color: var(--green-sage) !important;
+  transform: scale(1.02) translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.bet-card-placeholder {
+  width: 78px;
+  height: 108px;
+  border: 2px dashed rgb(var(--ink-rgb) / 0.45);
+  border-radius: 8px;
+  background: rgb(250 245 234 / 0.72);
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.drop-zone.drag-eligible .bet-card-placeholder {
+  border-color: var(--ink);
+  background: #fff9e6;
+}
+
+.drop-zone.drag-over .bet-card-placeholder {
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--green-pale);
+  transform: scale(1.04);
+}
+
+/* Hand view modes (desktop only): compact 2-column grid and dense spine list */
+.hand-grid-mode {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px !important;
+  align-items: start !important;
+  justify-items: center;
+}
+
+.hand-list-mode {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  align-items: stretch !important;
+}
+
+:is(.hand-grid-mode, .hand-list-mode) .deck-card-slot {
+  margin-top: 0 !important;
+  transform: none !important;
+}
+
+.hand-grid-mode .deck-card-slot:hover {
+  transform: translateY(-4px) scale(1.05) !important;
+}
+
+.hand-list-mode .deck-card-slot {
+  width: 100%;
+}
+
+.hand-list-mode .deck-card-slot:hover {
+  transform: translateX(-3px) !important;
+  filter: drop-shadow(3px 3px 0 rgb(var(--ink-rgb) / 0.28));
+}
+
+@media (max-width: 768px) {
+  .deck-card-slot:hover {
+    transform: translateY(-6px) scale(1.04) !important;
+  }
+
+  .hand-grid-mode,
+  .hand-list-mode {
+    display: flex !important;
+    flex-direction: row !important;
+  }
+}
