@@ -2,13 +2,27 @@
 // Instances in the demo seed, starter hands and +50 previews are all built from these templates
 // (see model.js: cardFromTemplate). Curse templates get their trigger text from curseTrigger().
 
+const STARTER_TRIGGER = 'Starter deck: dealt to every player who joins the table.';
+
 export const CARD_CATALOG = {
-  // IRL lore
+  // Starter deck (see STARTER_HAND)
   babi_pangang_spek: {
-    title: 'Babi Pangang Spek', points: 2, category: 'IRL', artKey: 'babi_spek',
-    trigger: 'Order the legendary double-spek platter before 20:00.',
-    lore: '"Extra saus, geen spijt. Fuel of champions."',
+    title: 'Babi Pangang Spek', points: 1, category: 'Starter', artKey: 'babi_spek',
+    trigger: STARTER_TRIGGER,
+    lore: '"Don’t forget."',
   },
+  lukewarm_beer: {
+    title: 'Lukewarm Beer', points: 1, category: 'Starter', artKey: 'lukewarm_beer',
+    trigger: STARTER_TRIGGER,
+    lore: '"Anyone going downstairs? No? Never mind."',
+  },
+  blue_screen_of_death: {
+    title: 'Blue Screen of Death', points: 1, category: 'Starter', artKey: 'blue_screen',
+    trigger: STARTER_TRIGGER,
+    lore: '"It worked fine at home."',
+  },
+
+  // IRL lore
   babi_spek_foil: {
     title: 'Babi Spek (Foil)', points: 2, category: 'IRL', artKey: 'babi_spek',
     trigger: 'Eat a full portion mid-match without dropping a round.',
@@ -109,25 +123,9 @@ export const CARD_CATALOG = {
     lore: '"Unplugged the switch mid-overtime and blamed gravity."',
   },
 
-  // Starter hand for newly registered players
-  fresh_table_seat: {
-    title: 'Fresh Table Seat', points: 1, category: 'IRL', artKey: 'lan_whisperer',
-    trigger: 'Plug in, claim a seat, and join the roster.',
-    lore: '"Pulled up a chair at Owl’s Pass. Ready to lose cards."',
-  },
-  snack_tax: {
-    title: 'Snack Tax', points: 2, category: 'IRL', artKey: 'snack_alchemist',
-    trigger: 'Arrive with tribute for the table.',
-    lore: '"Nobody asks where the crisps came from, only where they went."',
-  },
-  beginners_luck: {
-    title: 'Beginner’s Luck', points: 1, category: 'In-Game', artKey: 'haters_gonna_hate',
-    trigger: 'Place your first wager before knowing the meta.',
-    lore: '"Confidence inversely proportional to practice."',
-  },
 };
 
-export const STARTER_HAND = ['fresh_table_seat', 'snack_tax', 'beginners_luck'];
+export const STARTER_HAND = ['babi_pangang_spek', 'lukewarm_beer', 'blue_screen_of_death'];
 
 // Cycled through when filling a hand or the Bounty Pile with +50 preview cards.
 export const PREVIEW_POOL = [
@@ -137,33 +135,79 @@ export const PREVIEW_POOL = [
   'babi_spek_foil',
 ];
 
-// One-off weekend honors (purple/gold holo), awarded via nomination.
-export const LEGENDARY_AWARDS = [
+// One-off weekend awards, handed out through the Nominate menu. Each can be awarded once.
+// An award mints a purple/gold holo worth `points`; a `curse` award mints a vote-scaled curse (-1 to -3 PT).
+export const AWARDS = [
   {
-    key: 'sunrise_gremlin', title: 'The Sunrise Gremlin', badge: 'LAST TO BED', artKey: 'leg_gremlin',
-    trigger: 'One-Off Weekend Award — Last player standing when the sun comes up.',
-    lore: '"Birds chirping, energy drink empty, still queueing just one more match."',
+    key: 'all_round_mvp', title: 'All-Round MVP', points: 10, badge: 'WEEKEND HERO', artKey: 'leg_mvp',
+    achievement: 'Hero of the weekend, on and off the screen',
+    lore: '"Carried the team, the vibe and the groceries."',
   },
   {
-    key: 'grillmeister', title: 'Grillmeister', badge: 'BBQ CONNOISSEUR', artKey: 'leg_grill',
-    trigger: 'One-Off Weekend Award — Mastered the slow-cooked Night 2 BBQ feast.',
-    lore: '"Low & slow smoke wizardry. Guarded the coals like a sacred relic."',
+    key: 'living_legend', title: 'Living Legend', points: 10, badge: 'GREATEST PLAY', artKey: 'living_legend',
+    achievement: 'Most legendary in-game moment',
+    lore: '"Clip it. Frame it. Retire the jersey."',
   },
   {
-    key: 'overall_mvp', title: 'Overall MVP', badge: 'WEEKEND HERO', artKey: 'leg_mvp',
-    trigger: 'One-Off Weekend Award — Undisputed champion & hero of the weekend.',
-    lore: '"Clutch plays, immaculate vibes, and peak sportsmanship from Friday to Sunday."',
+    key: 'vampire', title: 'Vampire', points: 5, badge: 'LAST TO BED', artKey: 'vampire',
+    achievement: 'Always last to bed',
+    lore: '"I’ll sleep when the server goes down."',
   },
   {
-    key: 'pilsner_paladin', title: 'Pilsner Paladin', badge: 'MOST BEERS', artKey: 'leg_beer',
-    trigger: 'One-Off Weekend Award — Put away the highest count of cold ones.',
-    lore: '"Built a fortress of empty cans and never missed a ready check."',
+    key: 'pils_king', title: 'Pils King', points: 5, badge: 'MOST BEERS', artKey: 'pils_king',
+    achievement: 'Downed the most beer',
+    lore: '"Cheers!"',
   },
   {
-    key: 'mister_mom', title: 'Mister Mom', badge: 'CREW CARETAKER', artKey: 'leg_mom',
-    trigger: 'One-Off Weekend Award — Pulled maximum weight on chores, cooking & cleanup.',
-    lore: '"Kept the crew fed, hydrated, and trash-bagged so everyone else could game."',
+    key: 'foul_owl', title: 'Foul Owl', points: 5, badge: 'DIRTIEST JOKE', artKey: 'foul_owl',
+    achievement: 'Told the dirtiest joke',
+    lore: '"You kiss your mother with that mouth?"',
+  },
+  {
+    key: 'mister_mom', title: 'Mister Mom', points: 5, badge: 'CREW CARETAKER', artKey: 'leg_mom',
+    achievement: 'Biggest contribution to the household',
+    lore: '"Did you eat? Did you drink water? Whose plate is this?"',
+  },
+  {
+    key: 'kitchen_princess', title: 'Kitchen Princess', points: 5, badge: 'BEST MEAL', artKey: 'kitchen_princess',
+    achievement: 'Cooked the best meal of the weekend',
+    lore: '"Seconds are mandatory."',
+  },
+  {
+    key: 'grillmeister', title: 'Grillmeister', points: 5, badge: 'PYROMANIAC', artKey: 'leg_grill',
+    achievement: 'Ran the BBQ and only singed one eyebrow',
+    lore: '"It’s not burnt. It’s caramelized."',
+  },
+  {
+    key: 'man_of_the_match', title: 'Man of the Match', points: 3, badge: 'BEST MATCH', artKey: 'man_of_the_match',
+    achievement: 'Best performance in a single match',
+    lore: '"GG. You’re welcome."',
+  },
+  {
+    key: 'stair_master', title: 'Stair Master', points: 3, badge: 'BEER RUNNER', artKey: 'stair_master',
+    achievement: 'Fetched the most beer for others',
+    lore: '"Since you’re going downstairs anyway…"',
+  },
+  {
+    key: 'tech_support', title: 'Tech Support', points: 3, badge: 'HELPDESK', artKey: 'tech_support',
+    achievement: 'Gave the most tech support to others',
+    lore: '"This call may be recorded for quality and training purposes."',
+  },
+  {
+    key: 'captain_seedbeard', title: 'Captain Seedbeard', points: 3, badge: 'SHARING IS CARING', artKey: 'captain_seedbeard',
+    achievement: 'Supplied others with warez',
+    lore: '"Yarrr."',
+  },
+  {
+    key: 'backstabber', title: 'Backstabber', points: 3, badge: 'MEANEST TROLL', artKey: 'backstabber',
+    achievement: 'Pulled the meanest in-game troll or backstab',
+    lore: '"It’s not about the winning. It’s about the making you lose."',
+  },
+  {
+    key: 'sleepyhead', title: 'Sleepyhead', curse: true, badge: 'FIRST TO BED', artKey: 'sleepyhead',
+    achievement: 'Always first to bed',
+    lore: '"Golly, look at the time!"',
   },
 ];
 
-export const getLegendaryAward = (key) => LEGENDARY_AWARDS.find((a) => a.key === key);
+export const getAward = (key) => AWARDS.find((a) => a.key === key);

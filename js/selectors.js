@@ -138,5 +138,6 @@ export function cursePointsFor(cosignCount, quorum) {
   return -1;
 }
 
-export const isLegendaryAwardTaken = (awardKey) =>
-  state.cards.some((c) => c.legendaryKey === awardKey) || state.nominations.some((n) => n.legendaryKey === awardKey);
+/** Each weekend award can be nominated (and minted) only once. */
+export const isAwardTaken = (awardKey) =>
+  state.cards.some((c) => c.awardKey === awardKey) || state.nominations.some((n) => n.awardKey === awardKey);

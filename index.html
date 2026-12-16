@@ -63,7 +63,7 @@
           <span id="active-label">ONLINE</span>
         </div>
 
-        <button type="button" data-action="open-nominate" class="px-btn px-2.5 py-1 rounded-lg bg-gold hover:bg-gold-dark text-ink font-display text-[10px] flex items-center gap-1.5" title="Nominate a friend for a Legendary one-off or custom card">
+        <button type="button" data-action="open-nominate" class="px-btn px-2.5 py-1 rounded-lg bg-gold hover:bg-gold-dark text-ink font-display text-[10px] flex items-center gap-1.5" title="Nominate a friend for a weekend award or a custom card">
           <svg viewBox="0 0 12 10" class="w-3.5 h-3 pixel-art shrink-0" aria-hidden="true">
             <path d="M1 8V2L4 5L6 1L8 5L11 2V8H1Z" fill="#9333ea" stroke="#2d1f14" stroke-width="1.2"/>
             <rect x="1" y="8" width="10" height="1.5" fill="#2d1f14"/>
@@ -283,7 +283,7 @@
           </div>
           <div>
             <h3 id="nominate-title" class="font-display text-sm font-bold text-ink">NOMINATE A FRIEND</h3>
-            <p class="text-[11px] font-semibold text-ink-soft">Crown a weekend Legendary or mint a custom Praise / Curse card</p>
+            <p class="text-[11px] font-semibold text-ink-soft">Hand out a weekend award or mint a custom Praise / Curse card</p>
           </div>
         </div>
         <button type="button" data-action="close-modal" data-modal="nominate-modal" aria-label="Close" class="px-btn px-2.5 py-1 rounded-lg bg-paper font-display text-[10px]">✕</button>
@@ -295,19 +295,19 @@
           <select id="nom-player-select" class="flex-1 min-w-[160px] rounded-xl bg-parchment border-2 border-ink px-3 py-1.5 text-xs font-extrabold text-ink"></select>
         </div>
 
-        <!-- One-off Legendary awards -->
+        <!-- One-off weekend awards -->
         <div class="rounded-2xl border-2 border-ink bg-gradient-to-br from-[#f6ebff] via-[#efe1fc] to-[#f7ebc8] p-3.5 shadow-hard-3">
           <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
             <div class="flex items-center gap-1.5">
-              <span class="font-display text-[10px] px-2 py-0.5 rounded bg-[#9333ea] text-paper border border-ink">✦ ONE-OFF LEGENDARIES</span>
-              <span class="font-display text-[9.5px] px-1.5 py-0.5 rounded bg-gold border border-ink">5 PT HOLO</span>
+              <span class="font-display text-[10px] px-2 py-0.5 rounded bg-[#9333ea] text-paper border border-ink">✦ WEEKEND AWARDS</span>
+              <span class="font-display text-[9.5px] px-1.5 py-0.5 rounded bg-gold border border-ink">ONE OF EACH</span>
             </div>
             <span class="text-[10.5px] font-bold text-[#5b21b6]">Click a card to inspect &amp; select</span>
           </div>
-          <div id="legendary-awards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <div id="award-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           <div class="mt-3 pt-2.5 border-t border-ink/20 flex flex-wrap items-center justify-between gap-2">
-            <span id="legendary-selection-hint" class="text-[11px] font-bold text-[#5b21b6]"></span>
-            <button type="button" id="btn-confirm-legendary" data-action="confirm-legendary" disabled class="px-btn px-3.5 py-1.5 rounded-xl bg-gold hover:bg-gold-dark font-display text-[10px] font-bold text-ink">CONFIRM NOMINATION</button>
+            <span id="award-selection-hint" class="text-[11px] font-bold text-[#5b21b6]"></span>
+            <button type="button" id="btn-confirm-award" data-action="confirm-award" disabled class="px-btn px-3.5 py-1.5 rounded-xl bg-gold hover:bg-gold-dark font-display text-[10px] font-bold text-ink">CONFIRM NOMINATION</button>
           </div>
         </div>
 

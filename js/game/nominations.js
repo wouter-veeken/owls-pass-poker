@@ -1,14 +1,14 @@
-// Nominations: one-off Legendary awards and custom Praise/Curse cards, minted by peer co-signs.
-//   Praise:    2 co-signs = 1 PT card; unanimous = 5 PT Silver Star Holo.
-//   Legendary: 2 co-signs = 5 PT purple/gold holo.
-//   Curse:     2 co-signs = -1 PT, majority = -2 PT, unanimous = -3 PT.
+// Nominations: one-off weekend awards and custom Praise/Curse cards, minted by peer co-signs.
+//   Praise: 2 co-signs = 1 PT card; unanimous = 5 PT Silver Star Holo.
+//   Award:  2 co-signs = the award's purple/gold holo at its own points. Each award is handed out once.
+//   Curse:  2 co-signs = -1 PT, majority = -2 PT, unanimous = -3 PT. Applies to custom curses and curse awards.
 
 import { HOLO_POINTS, MIN_COSIGNS_TO_MINT, PRAISE_POINTS } from '../config.js';
 import { html } from '../core/html.js';
-import { getLegendaryAward } from '../data/catalog.js';
-import { curseTrigger, holoTrigger, legendaryCard, praiseTrigger, safeImageUrl } from '../model.js';
+import { getAward } from '../data/catalog.js';
+import { awardFields, curseCard, holoTrigger, legendaryCard, praiseTrigger, safeImageUrl } from '../model.js';
 import {
-  cursePointsFor, getActivePlayers, getCard, getNomination, getNominationQuorum, getPlayer, isLegendaryAwardTaken, playerName,
+  cursePointsFor, getActivePlayers, getCard, getNomination, getNominationQuorum, getPlayer, isAwardTaken, playerName,
 } from '../selectors.js';
 import { addCard, logEvent, nextId, pushFeedEvent, state, ui } from '../state.js';
 import { closeModal, scrollFeedToBottom, toast } from '../ui/dom.js';
@@ -23,23 +23,16 @@ function addNomination(fields) {
   return nom;
 }
 
-export function nominateLegendary(awardKey, targetId) {
-  const award = getLegendaryAward(awardKey);
-  if (!award || isLegendaryAwardTaken(awardKey)) return;
-  if (!targetId || targetId === state.currentPlayerId) return toast('Pick a friend to nominate for this Legendary award!', 'warn');
+export function nominateAward(awardKey, targetId) {
+  const award = getAward(awardKey);
+  if (!award || isAwardTaken(awardKey)) return;
+  if (!targetId || targetId === state.currentPlayerId) return toast('Pick a friend to nominate for this award!', 'warn');
 
-  addNomination({
-    targetId,
-    title: award.title,
-    lore: award.lore,
-    isLegendary: true,
-    legendaryKey: award.key,
-    artKey: award.artKey,
-    badge: award.badge,
-    trigger: award.trigger,
-  });
-  ui.selectedLegendaryKey = null;
-  toast(`Nominated ${playerName(targetId)} for Legendary "${award.title}"!`, 'info');
+  addNomination({ targetId, ...awardFields(award) });
+  ui.selectedAwardKey = null;
+  const targetName = playerName(targetId);
+  toast(award.curse ? `Posted curse vote "${award.title}" against ${targetName}!` : `Nominated ${targetName} for "${award.title}"!`,
+    award.curse ? 'curse' : 'info');
   commit();
   scrollFeedToBottom();
 }
@@ -115,10 +108,9 @@ function mintNominationCard(nom, fields, history) {
 
 function advanceCurse({ nom, quorum, count, unanimous, canMint, targetName, round, card }) {
   const points = unanimous ? -3 : cursePointsFor(count, quorum);
-  const curseFields = { points, trigger: curseTrigger(points) };
 
   if (!nom.minted && canMint) {
-    mintNominationCard(nom, { ...curseFields, isCursed: true, category: 'Curse', artKey: 'curse_skull' }, unanimous
+    mintNominationCard(nom, curseCard(nom, points), unanimous
       ? `Unanimously cursed onto ${targetName} (${points} PT) in Round ${round}`
       : `Cursed onto ${targetName} (${points} PT, ${count}/${quorum} votes) in Round ${round}`);
     logEvent('rust', html`was ${unanimous ? 'unanimously ' : ''}cursed with <strong>☠ ${nom.title} (${points} PT)</strong>!`, { actorId: nom.targetId });
@@ -126,7 +118,7 @@ function advanceCurse({ nom, quorum, count, unanimous, canMint, targetName, roun
       ? `☠ Unanimous curse! "${nom.title}" (${points} PT) landed on ${targetName}!`
       : `☠ Cursed ${targetName} with "${nom.title}" (${points} PT)!`, 'warn');
   } else if (card && points < card.points) {
-    Object.assign(card, curseFields);
+    Object.assign(card, { points, trigger: curseCard(nom, points).trigger });
     card.history.push({ text: `Curse deepened to ${points} PT (${count}/${quorum} votes)` });
     logEvent('rust', html`<strong>☠ ${nom.title}</strong> deepened to <strong>${points} PT</strong>!`, { actorId: nom.targetId });
     toast(`☠ "${nom.title}" deepened to ${points} PT!`, 'warn');
@@ -136,10 +128,10 @@ function advanceCurse({ nom, quorum, count, unanimous, canMint, targetName, roun
 function advancePraise({ nom, quorum, count, unanimous, canMint, targetName, round, card }) {
   if (!nom.minted && canMint) {
     if (nom.isLegendary) {
-      const award = { key: nom.legendaryKey, title: nom.title, artKey: nom.artKey, trigger: nom.trigger, lore: nom.lore };
-      mintNominationCard(nom, legendaryCard(award), `Crowned One-Off Legendary (5 PT Purple/Gold Holo) for ${targetName} (Round ${round})`);
-      logEvent('gold', html`was crowned <strong>👑 ${nom.title} (5 PT LEGENDARY HOLO)</strong>!`, { actorId: nom.targetId });
-      toast(`👑 Crowned ${targetName} with Legendary "${nom.title}" (5 PT)!`, 'legendary');
+      const fields = legendaryCard(nom);
+      mintNominationCard(nom, fields, `Crowned One-Off Legendary (${fields.points} PT Purple/Gold Holo) for ${targetName} (Round ${round})`);
+      logEvent('gold', html`was crowned <strong>👑 ${nom.title} (${fields.points} PT LEGENDARY HOLO)</strong>!`, { actorId: nom.targetId });
+      toast(`👑 Crowned ${targetName} with Legendary "${nom.title}" (${fields.points} PT)!`, 'legendary');
     } else if (unanimous) {
       mintNominationCard(nom, holoFields(count, quorum, nom.artKey), `Minted as Silver Star Holo (5 PT) for ${targetName} via unanimous co-sign (Round ${round})`);
       logEvent('gold', html`unlocked <strong>✦ ${nom.title} (5 PT SILVER HOLO)</strong> via unanimous co-sign!`, { actorId: nom.targetId });

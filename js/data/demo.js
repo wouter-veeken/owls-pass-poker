@@ -3,9 +3,9 @@
 
 import { OWNER, PHASE, PODIUM_POSITIONS } from '../config.js';
 import {
-  cardFromTemplate, createBet, createPlayer, createRound, historyOf, legendaryCard, makeCard, podiumCard,
+  awardCard, cardFromTemplate, createBet, createPlayer, createRound, historyOf, makeCard, podiumCard,
 } from '../model.js';
-import { getLegendaryAward } from './catalog.js';
+import { getAward } from './catalog.js';
 
 const PLAYERS = [
   createPlayer('wouter', 'Wouter', 'wouter'),
@@ -39,7 +39,7 @@ const potLog = (actorId, text, pot) => ({ kind: 'LOG', tone: 'orange', actorId, 
 
 export function buildDemoSnapshot() {
   const cards = [
-    card('d-c1', 'babi_pangang_spek', 'wouter', { timesWagered: 1, history: ['Unlocked by Wouter (Pre-Game Feast)'] }),
+    card('d-c1', 'babi_pangang_spek', 'wouter', { timesWagered: 1, history: ['Starter card dealt to Wouter'] }),
     card('d-c2', 'comeback_king', 'wouter', { timesWagered: 2, history: ['Unlocked by Wouter (Round 1 Clutch)'] }),
     card('d-c3', 'haters_gonna_hate', 'wouter'),
     card('d-c4', 'airfryer_alchemist', 'wouter', { history: ['Minted as Silver Star Holo (5 PT) for Wouter via unanimous co-sign (Round 2)'] }),
@@ -52,7 +52,7 @@ export function buildDemoSnapshot() {
     }),
     card('d-c10', 'wooden_spoon', null, { stakedBy: 'johnny', timesWagered: 2 }),
     podium('d-c11', 1, 'Trackmania: Cup of the Night', 'johnny'),
-    makeCard('d-c12', legendaryCard(getLegendaryAward('grillmeister')), {
+    makeCard('d-c12', awardCard(getAward('grillmeister')), {
       owner: 'bram',
       history: historyOf('Crowned One-Off Legendary (5 PT Purple/Gold Holo) for Bram (Round 2)'),
     }),

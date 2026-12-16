@@ -35,17 +35,39 @@ export const podiumCard = (pos, roundNum, gameName) => ({
   lore: `"${pos.label} glory in ${gameName} — earned ${pos.pts} PT at the table."`,
 });
 
-export const legendaryCard = (award) => ({
+/** Card trigger text for a one-off weekend award. */
+export const awardTrigger = (award) => `One-Off Weekend ${award.curse ? 'Curse' : 'Award'} — ${award.achievement}.`;
+
+/** Fields a nomination copies from the award it is for. */
+export const awardFields = (award) => ({
+  awardKey: award.key,
   title: award.title,
-  points: HOLO_POINTS,
-  isHolo: true,
-  isLegendary: true,
-  legendaryKey: award.key,
-  category: '1-Off Legend',
-  artKey: award.artKey,
-  trigger: award.trigger,
   lore: award.lore,
+  artKey: award.artKey,
+  badge: award.badge,
+  trigger: awardTrigger(award),
+  ...(award.curse ? { isCursed: true } : { isLegendary: true, points: award.points }),
 });
+
+/** Purple/gold holo for a one-off award, built from an award's (or its nomination's) fields. */
+export const legendaryCard = ({ title, lore, artKey, awardKey, trigger, points = HOLO_POINTS }) => ({
+  title, lore, artKey, awardKey, trigger, points, isHolo: true, isLegendary: true, category: '1-Off Legend',
+});
+
+/** Cursed hot potato at the given (vote-scaled) points. Curse awards keep their achievement in the trigger. */
+export const curseCard = ({ title, lore, artKey, awardKey, trigger }, points) => ({
+  title,
+  lore,
+  points,
+  isCursed: true,
+  artKey: artKey || 'curse_skull',
+  category: awardKey ? '1-Off Curse' : 'Curse',
+  trigger: [trigger, curseTrigger(points)].filter(Boolean).join(' '),
+  ...(awardKey && { awardKey }),
+});
+
+/** The card an award mints. Curse awards start at -1 PT and deepen with more co-signs. */
+export const awardCard = (award) => (award.curse ? curseCard(awardFields(award), -1) : legendaryCard(awardFields(award)));
 
 export const bankMintCard = (betLabel, points, roundNum) => ({
   title: `Called It: ${betLabel.split(' ')[0]}`,

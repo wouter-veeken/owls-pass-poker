@@ -33,7 +33,7 @@ const initialUi = () => ({
   handFilter: 'ALL',
   handSearch: '',
   bountyFilter: 'ALL',
-  selectedLegendaryKey: null,
+  selectedAwardKey: null,
   nomPolarity: 'PRAISE',
   registerAvatarKey: DEFAULT_AVATAR_KEY,
 });
@@ -84,7 +84,9 @@ export function loadSavedSnapshot() {
     if (!raw) return null;
     const saved = JSON.parse(raw);
     if (!saved || !Array.isArray(saved.players) || !Array.isArray(saved.cards)) return null;
-    return saved.version === SAVE_VERSION ? saved : migrateV1(saved);
+    let snapshot = saved;
+    for (let version = saved.version ?? 1; version < SAVE_VERSION; version++) snapshot = MIGRATIONS[version](snapshot);
+    return snapshot;
   } catch (err) {
     console.warn('Could not load saved state:', err);
     return null;
@@ -135,6 +137,18 @@ function migrateResolution(res) {
   }
   return { ...res, podium: { slots } };
 }
+
+// v2 called weekend awards "legendaries" (legendaryKey); v3 renamed three of them.
+const RENAMED_AWARDS = { sunrise_gremlin: 'vampire', pilsner_paladin: 'pils_king', overall_mvp: 'all_round_mvp' };
+
+function migrateV2(saved) {
+  const renameAwardKey = ({ legendaryKey, ...record }) =>
+    (legendaryKey ? { ...record, awardKey: RENAMED_AWARDS[legendaryKey] ?? legendaryKey } : record);
+  return { ...saved, cards: saved.cards.map(renameAwardKey), nominations: (saved.nominations || []).map(renameAwardKey) };
+}
+
+// Each entry upgrades a save from that version to the next one.
+const MIGRATIONS = { 1: migrateV1, 2: migrateV2 };
 
 /* ---------- Mutations shared by game modules ---------- */
 

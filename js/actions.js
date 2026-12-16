@@ -3,7 +3,7 @@
 
 import { html } from './core/html.js';
 import { HAND_SORTS, renderHand } from './ui/hand.js';
-import { cosignAll, cosignNomination, nominateLegendary, submitCustomNomination } from './game/nominations.js';
+import { cosignAll, cosignNomination, nominateAward, submitCustomNomination } from './game/nominations.js';
 import { castBetVote, castPodiumVote, draftBountyCard, finishBountyDraft, quickSettleBet, quickSettlePodiumSlot } from './game/resolution.js';
 import { lockRound, startNewRound, startVoting, toggleReady } from './game/round.js';
 import { registerPlayer, signIn, signInByName } from './game/roster.js';
@@ -19,7 +19,7 @@ import {
   flipInspectorCard, openBountyViewer, openCardInspector, openLeaderboardModal, openPlayerAlbum,
 } from './ui/modals.js';
 import {
-  openNominateModal, readNominationForm, selectLegendary, setNomPolarity, updateLegendaryConfirm, updateNomImagePreview,
+  openNominateModal, readNominationForm, selectAward, setNomPolarity, updateAwardConfirm, updateNomImagePreview,
 } from './ui/nominate-modal.js';
 import { readBetForm, renderWagerMat, syncBetTypeFields } from './ui/panels.js';
 
@@ -105,8 +105,8 @@ const CLICK_ACTIONS = {
   'finish-draft': finishBountyDraft,
 
   // Nominations
-  'select-legendary': ({ award }) => selectLegendary(award),
-  'confirm-legendary': () => nominateLegendary(ui.selectedLegendaryKey, byId('nom-player-select').value),
+  'select-award': ({ award }) => selectAward(award),
+  'confirm-award': () => nominateAward(ui.selectedAwardKey, byId('nom-player-select').value),
   'nom-polarity': ({ polarity }) => setNomPolarity(polarity),
   'submit-nomination': () => submitCustomNomination(readNominationForm()),
   cosign: ({ nomId }) => cosignNomination(nomId),
@@ -146,7 +146,7 @@ const CHANGE_HANDLERS = {
   },
   'bet-target-a': renderWagerMat,
   'bet-target-b': renderWagerMat,
-  'nom-player-select': updateLegendaryConfirm,
+  'nom-player-select': updateAwardConfirm,
 };
 
 const ENTER_HANDLERS = {

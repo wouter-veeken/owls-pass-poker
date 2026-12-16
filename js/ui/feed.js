@@ -1,7 +1,7 @@
 // The center event feed: round markers, log lines, bets, nominations, round results
 // and the next-round panel.
 
-import { BET_TYPES, PHASE, VOTE_DURATION_S, VOTE_URGENT_S } from '../config.js';
+import { BET_TYPES, HOLO_POINTS, PHASE, VOTE_DURATION_S, VOTE_URGENT_S } from '../config.js';
 import { html, raw } from '../core/html.js';
 import { getCardArt } from '../data/art.js';
 import { isPodiumDerivedBet, safeImageUrl, suggestNextRoundName } from '../model.js';
@@ -389,7 +389,6 @@ const NOMINATION_STYLES = {
     lore: 'text-clay',
     cosign: 'bg-clay hover:bg-clay-burnt text-ink',
     done: 'bg-rust text-paper',
-    doneLabel: '☠ -3 PT CURSE',
     allLabel: '☠ ALL',
     artBg: 'bg-ash',
   },
@@ -405,7 +404,6 @@ const NOMINATION_STYLES = {
     lore: 'text-ink-soft',
     cosign: 'bg-sage hover:bg-sage-dark text-ink',
     done: 'bg-gradient-to-r from-[#e9d5ff] via-[#fef08a] to-[#d8b4fe] text-ink',
-    doneLabel: '👑 5 PT LEGEND',
     allLabel: '✦ ALL',
     artBg: 'bg-paper',
   },
@@ -421,14 +419,13 @@ const NOMINATION_STYLES = {
     lore: 'text-ink-soft',
     cosign: 'bg-sage hover:bg-sage-dark text-ink',
     done: 'bg-gradient-to-r from-silver-light via-silver to-[#cbd5e1] text-ink',
-    doneLabel: '✦ 5 PT SILVER HOLO',
     allLabel: '✦ ALL',
     artBg: 'bg-paper',
   },
 };
 
 function nominationKicker(nom) {
-  if (nom.isCursed) return '☠ CURSE NOMINATION (HOT POTATO)';
+  if (nom.isCursed) return nom.awardKey ? `☠ ONE-OFF CURSE • ${nom.badge}` : '☠ CURSE NOMINATION (HOT POTATO)';
   if (nom.isLegendary) return `👑 ONE-OFF LEGENDARY AWARD${nom.badge ? ` • ${nom.badge}` : ''}`;
   return '👑 CROWN IRL NOMINATION';
 }
@@ -438,7 +435,14 @@ function cosignLabel(nom, quorum) {
   if (me === nom.targetId) return 'FOR YOU';
   if (nom.cosigners.includes(me)) return '✓ SIGNED';
   if (nom.isCursed) return nom.minted ? `DEEPEN (${cursePointsFor(nom.cosigners.length, quorum)} PT)` : 'CO-SIGN CURSE';
-  return nom.minted ? '+1 HOLO (5 PT)' : 'CO-SIGN';
+  return nom.minted && !nom.isLegendary ? `+1 HOLO (${HOLO_POINTS} PT)` : 'CO-SIGN';
+}
+
+/** Shown once every eligible player has co-signed. */
+function unanimousLabel(nom) {
+  if (nom.isCursed) return '☠ -3 PT CURSE';
+  if (nom.isLegendary) return `👑 ${nom.points ?? HOLO_POINTS} PT LEGEND`;
+  return `✦ ${HOLO_POINTS} PT SILVER HOLO`;
 }
 
 function nominationItem(evt) {
@@ -455,7 +459,7 @@ function nominationItem(evt) {
     : html`<div class="w-12 h-12 rounded-xl border-2 border-ink shadow-hard-2 overflow-hidden shrink-0 ${style.artBg}">${getCardArt(nom.artKey, nom.isCursed ? 'curse_skull' : 'podium_1st')}</div>`;
 
   const actions = nom.cosigners.length >= quorum
-    ? html`<span class="font-display text-[10px] px-2.5 py-1.5 rounded-xl border-2 border-ink shadow-hard-2 ${style.done}">${style.doneLabel}</span>`
+    ? html`<span class="font-display text-[10px] px-2.5 py-1.5 rounded-xl border-2 border-ink shadow-hard-2 ${style.done}">${unanimousLabel(nom)}</span>`
     : html`
       <button type="button" data-action="cosign" data-nom-id="${nom.id}" ${nom.cosigners.includes(me) || me === nom.targetId ? 'disabled' : ''}
               class="px-btn px-3 py-1.5 rounded-xl font-display text-[10px] font-bold ${style.cosign}">${cosignLabel(nom, quorum)}</button>

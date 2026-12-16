@@ -31,7 +31,7 @@ js/
   tailwind.config.js    Tailwind color and shadow tokens (mirrors css/base.css)
   core/html.js          Escape-by-default html`` template tag
   data/
-    catalog.js          Every predefined card and the Legendary awards, defined once
+    catalog.js          Every predefined card and the weekend awards, defined once
     demo.js             The demo table (also the first-visit state)
     art.js              Pixel-art avatars and card illustrations
   game/                 Game rules: wagers, resolution, round lifecycle, nominations, roster, table actions

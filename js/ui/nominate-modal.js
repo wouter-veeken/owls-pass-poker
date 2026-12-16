@@ -1,10 +1,10 @@
-// Nominate modal: one-off Legendary awards (select, inspect, confirm) and custom Praise/Curse cards.
+// Nominate modal: one-off weekend awards (select, inspect, confirm) and custom Praise/Curse cards.
 
 import { html } from '../core/html.js';
 import { getCardArt } from '../data/art.js';
-import { getLegendaryAward, LEGENDARY_AWARDS } from '../data/catalog.js';
-import { historyOf, legendaryCard, makeCard, safeImageUrl } from '../model.js';
-import { isLegendaryAwardTaken, playerName } from '../selectors.js';
+import { AWARDS, getAward } from '../data/catalog.js';
+import { awardCard, historyOf, makeCard, safeImageUrl } from '../model.js';
+import { isAwardTaken, playerName } from '../selectors.js';
 import { state, ui } from '../state.js';
 import { byId, openModal } from './dom.js';
 import { inspectCard } from './modals.js';
@@ -47,49 +47,63 @@ export function setNomPolarity(polarity) {
   submit.className = `px-btn px-4 py-2 rounded-xl font-display text-[10px] font-bold ${p.submitClass}`;
 }
 
-function awardButtonStyle(taken, selected) {
-  if (taken) return { button: 'bg-rail/70 border-ink-ghost opacity-55 cursor-not-allowed', badge: 'bg-[#d9c5a7] text-ink-warm' };
-  if (selected) {
-    return {
-      button: 'bg-gradient-to-r from-[#ede9fe] via-[#fae8ff] to-[#fef08a] border-ink ring-2 ring-[#9333ea] shadow-hard-3 -translate-y-0.5',
-      badge: 'bg-[#9333ea] text-paper',
-    };
-  }
-  return {
-    button: 'bg-gradient-to-r from-[#faf5ff] to-[#fef9c3] border-ink shadow-hard-2 hover:-translate-y-0.5',
-    badge: 'bg-gold border border-ink text-ink',
-  };
+const AWARD_STYLES = {
+  taken: { button: 'bg-rail/70 border-ink-ghost opacity-55 cursor-not-allowed', badge: 'bg-[#d9c5a7] text-ink-warm', title: 'text-ink', sub: 'text-ink-warm' },
+  idle: { button: 'bg-gradient-to-r from-[#faf5ff] to-[#fef9c3] border-ink shadow-hard-2 hover:-translate-y-0.5', badge: 'bg-gold border border-ink text-ink', title: 'text-ink', sub: 'text-ink-warm' },
+  selected: {
+    button: 'bg-gradient-to-r from-[#ede9fe] via-[#fae8ff] to-[#fef08a] border-ink ring-2 ring-[#9333ea] shadow-hard-3 -translate-y-0.5',
+    badge: 'bg-[#9333ea] text-paper', title: 'text-ink', sub: 'text-ink-warm',
+  },
+  curseIdle: { button: 'bg-gradient-to-r from-[#3b211b] to-[#2a1612] border-ember shadow-hard-2 hover:-translate-y-0.5', badge: 'bg-rust border border-clay-pale text-paper', title: 'text-clay-pale', sub: 'text-clay' },
+  curseSelected: {
+    button: 'bg-gradient-to-r from-[#4a2a22] to-[#2a1612] border-ink ring-2 ring-rust shadow-hard-3 -translate-y-0.5',
+    badge: 'bg-rust text-paper', title: 'text-clay-pale', sub: 'text-clay',
+  },
+};
+
+function awardStyle(award, taken, selected) {
+  if (taken) return AWARD_STYLES.taken;
+  if (award.curse) return selected ? AWARD_STYLES.curseSelected : AWARD_STYLES.curseIdle;
+  return selected ? AWARD_STYLES.selected : AWARD_STYLES.idle;
 }
 
-export function renderLegendaryGrid() {
-  byId('legendary-awards-grid').innerHTML = html`${LEGENDARY_AWARDS.map((award) => {
-    const taken = isLegendaryAwardTaken(award.key);
-    const selected = !taken && ui.selectedLegendaryKey === award.key;
-    const style = awardButtonStyle(taken, selected);
+function awardBadge(award, taken, selected) {
+  if (taken) return 'AWARDED';
+  if (selected) return '✓ SELECTED';
+  return award.curse ? '☠ -1 TO -3' : `${award.points} PT`;
+}
+
+export function renderAwardGrid() {
+  byId('award-grid').innerHTML = html`${AWARDS.map((award) => {
+    const taken = isAwardTaken(award.key);
+    const selected = !taken && ui.selectedAwardKey === award.key;
+    const style = awardStyle(award, taken, selected);
     return html`
-      <button type="button" data-action="select-legendary" data-award="${award.key}" ${taken ? 'disabled' : ''} aria-pressed="${selected ? 'true' : 'false'}"
+      <button type="button" data-action="select-award" data-award="${award.key}" ${taken ? 'disabled' : ''} aria-pressed="${selected ? 'true' : 'false'}"
               class="text-left rounded-xl p-2.5 border-2 transition flex items-center gap-2.5 ${style.button}">
-        <div class="w-10 h-10 rounded-lg border-2 border-ink overflow-hidden shrink-0 bg-[#2e1842]">${getCardArt(award.artKey, 'leg_mvp')}</div>
+        <div class="w-10 h-10 rounded-lg border-2 border-ink overflow-hidden shrink-0 ${award.curse ? 'bg-ash' : 'bg-[#2e1842]'}">
+          ${getCardArt(award.artKey, award.curse ? 'curse_skull' : 'leg_mvp')}
+        </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between gap-1">
-            <span class="font-display text-[10px] text-ink truncate">${award.title}</span>
-            <span class="font-display text-[8px] px-1.5 rounded shrink-0 ${style.badge}">${taken ? 'AWARDED' : selected ? '✓ SELECTED' : award.badge}</span>
+            <span class="font-display text-[10px] truncate ${style.title}">${award.title}</span>
+            <span class="font-display text-[8px] px-1.5 rounded shrink-0 ${style.badge}">${awardBadge(award, taken, selected)}</span>
           </div>
-          <p class="text-[10px] font-semibold text-ink-warm line-clamp-1 mt-0.5">${award.lore}</p>
+          <p class="text-[10px] font-semibold line-clamp-1 mt-0.5 ${style.sub}">${award.achievement}</p>
         </div>
       </button>`;
   })}`;
-  updateLegendaryConfirm();
+  updateAwardConfirm();
 }
 
-export function updateLegendaryConfirm() {
-  const btn = byId('btn-confirm-legendary');
-  const hint = byId('legendary-selection-hint');
-  const award = getLegendaryAward(ui.selectedLegendaryKey);
-  if (!award || isLegendaryAwardTaken(award.key)) {
+export function updateAwardConfirm() {
+  const btn = byId('btn-confirm-award');
+  const hint = byId('award-selection-hint');
+  const award = getAward(ui.selectedAwardKey);
+  if (!award || isAwardTaken(award.key)) {
     btn.disabled = true;
     btn.textContent = 'CONFIRM NOMINATION';
-    hint.textContent = 'Select a Legendary card above to inspect & highlight it.';
+    hint.textContent = 'Select an award above to inspect & highlight it.';
     return;
   }
   btn.disabled = false;
@@ -97,17 +111,20 @@ export function updateLegendaryConfirm() {
   hint.innerHTML = html`Selected <strong>${award.title}</strong> for <strong>${playerName(selectedTargetId(), 'friend')}</strong>`;
 }
 
-/** Highlights a Legendary award and opens a flippable preview of the card it would mint. */
-export function selectLegendary(awardKey) {
-  const award = getLegendaryAward(awardKey);
-  if (!award || isLegendaryAwardTaken(awardKey)) return;
-  ui.selectedLegendaryKey = awardKey;
-  renderLegendaryGrid();
+/** Highlights an award and opens a flippable preview of the card it would mint. */
+export function selectAward(awardKey) {
+  const award = getAward(awardKey);
+  if (!award || isAwardTaken(awardKey)) return;
+  ui.selectedAwardKey = awardKey;
+  renderAwardGrid();
 
   const targetId = selectedTargetId() || state.currentPlayerId;
-  inspectCard(makeCard(`preview-leg-${award.key}`, legendaryCard(award), {
+  inspectCard(makeCard(`preview-award-${award.key}`, awardCard(award), {
     owner: targetId,
-    history: historyOf(`One-off weekend award (${award.badge}) — close preview & click Confirm Nomination`),
+    history: historyOf(
+      award.curse ? 'Curse value scales with co-signs: 2 = -1 PT, majority = -2 PT, unanimous = -3 PT' : `One-off weekend award (${award.badge})`,
+      'Close this preview and click Confirm Nomination',
+    ),
   }));
 }
 
@@ -151,9 +168,9 @@ export function openNominateModal() {
   byId('nom-player-select').innerHTML = html`${state.players
     .filter((p) => p.id !== state.currentPlayerId)
     .map((p) => html`<option value="${p.id}">${p.name}</option>`)}`;
-  ui.selectedLegendaryKey = null;
+  ui.selectedAwardKey = null;
   setNomPolarity('PRAISE');
-  renderLegendaryGrid();
+  renderAwardGrid();
   ['nom-title-input', 'nom-lore-input', 'nom-image-input'].forEach((id) => { byId(id).value = ''; });
   updateNomImagePreview();
   openModal('nominate-modal');
