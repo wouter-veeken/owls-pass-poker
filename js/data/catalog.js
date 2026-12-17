@@ -33,12 +33,12 @@ export const CARD_CATALOG = {
     lore: '"It worked fine at home."',
   },
 
-  // Memory cards: the Ghost of Xaverius's secret deck. Unique, and the only cards with effects.
-  // (Effects are described here; they start working once the Ghost of Xaverius is in the game.)
+  // Memory cards: the Ghost of Xaverius's secret deck. Unique, and the only cards with effects
+  // (see js/game/memory-effects.js). An effect applies to the bet its card is staked on; De Keet is the exception.
   facing_worlds: {
     title: 'Facing Worlds', points: 4, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'facing_worlds',
     trigger: MEMORY_TRIGGER,
-    effect: 'Capture the Flag: once, when you win a bet, also take the most valuable card from the Bounty Pile. Then this card returns to the Bounty Pile, like a flag returning to base.',
+    effect: 'Capture the Flag: once, when you win a bet with this card in the stake, also take the most valuable card from the Bounty Pile. Then this card returns to the Bounty Pile, like a flag returning to base.',
     lore: '"It’s not a LAN until someone says: Facing Worlds?"',
   },
   frozen_pond: {
@@ -50,7 +50,7 @@ export const CARD_CATALOG = {
   saturday_run: {
     title: 'Saturday Run', points: 3, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'saturday_run',
     trigger: MEMORY_TRIGGER,
-    effect: 'Runner’s high: while you hold this card, every bet you win pays 1 PT extra.',
+    effect: 'Runner’s high: every bet you win with this card in the stake pays 1 PT extra.',
     lore: '"5 km before breakfast. The rest of us watched from the window."',
   },
   those_damn_dogs: {
@@ -60,9 +60,9 @@ export const CARD_CATALOG = {
     lore: '"Dat doet-ie normaal nooit!"',
   },
   the_keet_years: {
-    title: 'The Keet Years', points: 2, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'the_keet',
+    title: 'De Keet', points: 2, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'the_keet',
     trigger: MEMORY_TRIGGER,
-    effect: 'Vintage: gains 1 PT at the end of every round you hold it without staking it.',
+    effect: 'Use it or lose it: +1 PT at the end of every round it was staked, −1 PT at the end of every round its owner kept it out of the stake (never below 1 PT).',
     lore: '"Before Ulenpas, there was the keet."',
   },
 
