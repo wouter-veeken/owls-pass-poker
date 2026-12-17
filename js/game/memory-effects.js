@@ -68,3 +68,23 @@ export function applyWinEffects({ winnerId, stakeIds, loserId = null }) {
 
   return afterDraft;
 }
+
+/**
+ * De Keet: use it or lose it. At the end of a round it gains 1 PT if it was staked (even on a lost bet)
+ * and loses 1 PT (never below 1) if its owner kept it out of the stake. In the Bounty Pile it stays as is.
+ */
+export function ageDeKeet(round) {
+  const stakedIds = new Set(round.bets.flatMap((bet) => [...bet.stakedCardIds, ...(bet.counter?.stakedCardIds ?? [])]));
+  const isPlayer = (id) => state.players.some((p) => p.id === id);
+  state.cards.filter((card) => card.templateKey === 'the_keet_years').forEach((keet) => {
+    if (stakedIds.has(keet.id)) {
+      keet.points += 1;
+      keet.history.push({ text: `Staked in Round ${round.number}: now ${keet.points} PT` });
+      logEvent('gold', html`<strong>${keet.title}</strong> was staked: now worth ${keet.points} PT.`, { icon: '🏚️' });
+    } else if (isPlayer(keet.currentOwnerId) && keet.points > 1) {
+      keet.points -= 1;
+      keet.history.push({ text: `Kept out of the stake in Round ${round.number}: down to ${keet.points} PT` });
+      logEvent('brown', html`<strong>${keet.title}</strong> stayed home: down to ${keet.points} PT. Use it or lose it!`, { icon: '🏚️' });
+    }
+  });
+}

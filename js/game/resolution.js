@@ -11,7 +11,7 @@ import {
 import { addCard, emptyPodiumSlots, logEvent, moveCards, pushFeedEvent, session, state } from '../state.js';
 import { closeModal, rectOf, scrollFeedToBottom, toast } from '../ui/dom.js';
 import { animateCardFlight } from '../ui/effects.js';
-import { applyWinEffects, protectLosingStake, sendToBountyAfterUse } from './memory-effects.js';
+import { ageDeKeet, applyWinEffects, protectLosingStake, sendToBountyAfterUse } from './memory-effects.js';
 import { renderBountyDraftModal } from '../ui/modals.js';
 import { commit } from '../ui/render.js';
 
@@ -352,6 +352,7 @@ function closeCurrentRound() {
   state.round.phase = PHASE.CLOSED;
   state.round.voteEndsAt = null;
   const { number } = state.round;
+  ageDeKeet(state.round);
   pushFeedEvent({ kind: 'ROUND_END', roundNum: number });
   toast(`Round ${number} closed! Start Round ${number + 1} at the bottom of the feed.`, 'success');
   commit();
