@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- resizes-content: an on-screen keyboard shrinks the page instead of covering its bottom -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <!-- The page is as tall as what's visible. 100vh on phones also counts the space behind the browser's
+       address bar, which pushed the bottom of the page (and the bet slip's buttons) off screen. -->
+  <script>document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`);</script>
   <title>Owl's Pass Poker — Earthen Pixel Tabletop</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Crect width='12' height='12' rx='2' fill='%23e3a878'/%3E%3Crect x='2' y='1' width='2' height='2' fill='%238a5a36'/%3E%3Crect x='8' y='1' width='2' height='2' fill='%238a5a36'/%3E%3Crect x='2' y='2' width='8' height='8' fill='%238a5a36'/%3E%3Crect x='3' y='4' width='2' height='2' fill='%23faf5ea'/%3E%3Crect x='7' y='4' width='2' height='2' fill='%23faf5ea'/%3E%3Crect x='4' y='4' width='1' height='1' fill='%232d1f14'/%3E%3Crect x='8' y='4' width='1' height='1' fill='%232d1f14'/%3E%3Crect x='5' y='6' width='2' height='2' fill='%23e6c267'/%3E%3C/svg%3E" />
 
@@ -19,7 +23,7 @@
 
   <script type="module" src="js/main.js"></script>
 </head>
-<body class="h-screen w-screen flex flex-col overflow-hidden">
+<body class="w-screen flex flex-col overflow-hidden">
 
   <!-- ===================== HEADER: title, sign-in, quick actions ===================== -->
   <header class="hidden md:block shrink-0 bg-parchment border-b-[3px] border-ink z-30">

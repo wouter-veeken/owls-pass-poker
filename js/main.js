@@ -83,6 +83,10 @@ async function start() {
   initPresenceTracking();
   setInterval(tickRoundClock, 1000);
   mobileQuery.addEventListener('change', () => renderAll()); // switch between phone and computer layouts
+  // Keep the page as tall as the visible area as the address bar or keyboard comes and goes (see index.html).
+  const fitToScreen = () => document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`);
+  window.addEventListener('resize', fitToScreen);
+  window.visualViewport?.addEventListener('resize', fitToScreen);
   renderAll();
   renderBountyDraftModal();
   scrollFeedToBottom(false);

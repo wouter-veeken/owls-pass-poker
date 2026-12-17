@@ -48,6 +48,9 @@
 }
 
 body {
+  /* The visible height (kept up to date in main.js); 100dvh where the script hasn't run yet. */
+  height: 100vh;
+  height: var(--app-height, 100dvh);
   margin: 0;
   padding: 0;
   overflow: hidden;
