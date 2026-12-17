@@ -11,8 +11,18 @@ import { toast } from '../ui/dom.js';
 /** The card with this catalog key among these card ids, if any. */
 const findByKey = (cardIds, key) => cardIds.map(getCard).find((card) => card?.templateKey === key);
 
-/** One-time effects: the card goes to the Bounty Pile once it has been used. */
-export function sendToBountyAfterUse(cardIds) {
+/**
+ * One-time effects: the card goes to the Bounty Pile once it has been used. If its holder still has a
+ * bounty draft open or waiting, it goes there when their last draft ends, so they can't draft it straight back.
+ */
+export function sendToBountyAfterUse(cardIds, holderId) {
+  if (cardIds.length === 0) return;
+  const holderDrafts = [state.bountyDraft, ...(state.bountyDraftQueue ?? [])].filter((d) => d && d.winnerId === holderId);
+  const lastDraft = holderDrafts[holderDrafts.length - 1];
+  if (lastDraft) {
+    lastDraft.returnToBounty = [...(lastDraft.returnToBounty ?? []), ...cardIds];
+    return;
+  }
   moveCards(cardIds, OWNER.BOUNTY, `Returned to the Bounty Pile after its effect (Round ${state.round.number})`);
 }
 
@@ -21,7 +31,7 @@ export function protectLosingStake(stakeIds, ownerId) {
   const pond = findByKey(stakeIds, 'frozen_pond');
   if (!pond) return false;
   moveCards(stakeIds.filter((id) => id !== pond.id), ownerId, `Saved by ${pond.title} (Round ${state.round.number})`);
-  sendToBountyAfterUse([pond.id]);
+  sendToBountyAfterUse([pond.id], ownerId);
   logEvent('brown', html`got saved by 🧊 <strong>${pond.title}</strong>: the ice held! The whole stake came back, and ${pond.title} melted into the Bounty Pile.`, { actorId: ownerId });
   toast(`🧊 ${pond.title} saved ${playerName(ownerId)}'s stake!`, 'success');
   return true;
@@ -32,8 +42,8 @@ const pickRandom = (items) => items[Math.floor(Math.random() * items.length)];
 /**
  * Effects of a won bet. Facing Worlds takes the most valuable card from the Bounty Pile, Saturday Run pays
  * 1 PT extra, and in a 1v1 (loserId given) Those Damn Dogs take a random card from the loser's hand.
- * Returns the ids of cards that go to the Bounty Pile once any bounty draft is over (a used Facing Worlds),
- * so the winner can't draft it straight back.
+ * Returns the ids of cards to pass to sendToBountyAfterUse once the caller has set up any bounty draft for
+ * this win (a used Facing Worlds), so the winner can't draft it straight back.
  */
 export function applyWinEffects({ winnerId, stakeIds, loserId = null }) {
   const round = state.round.number;
@@ -61,7 +71,7 @@ export function applyWinEffects({ winnerId, stakeIds, loserId = null }) {
   if (loot) {
     const loser = playerName(loserId);
     moveCards([loot.id], winnerId, `Taken by ${dogs.title} from ${loser} (Round ${round})`);
-    sendToBountyAfterUse([dogs.id]);
+    sendToBountyAfterUse([dogs.id], winnerId);
     logEvent('green', html`let 🐕 <strong>${dogs.title}</strong> loose: they ran off with <strong>${loot.title}</strong> from ${loser}’s hand, then into the Bounty Pile. "Dat doet-ie normaal nooit!"`, { actorId: winnerId });
     toast(`🐕 ${dogs.title} ran off with ${loser}'s ${loot.title}!`, 'success');
   }

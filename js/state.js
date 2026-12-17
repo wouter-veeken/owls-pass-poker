@@ -18,6 +18,7 @@ export function emptySnapshot() {
     nominations: [],
     feedEvents: [],
     bountyDraft: null,
+    bountyDraftQueue: [], // house-bet winners waiting for their turn to draft
     pastBets: [],
     roundResolutions: {},
     nextRoundDraftName: '',

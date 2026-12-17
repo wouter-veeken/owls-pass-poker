@@ -253,7 +253,7 @@ function settleCounterBet(bet, result, fromRect) {
     logEvent('green', html`won 1v1 vs. <strong>${loser.name}</strong> and stole <strong>${titles}</strong>! <strong>${winner.name} earns +${stolenPts} PT</strong>${curseNote}`, { actorId: winner.id });
     toast(`${winner.name} stole ${titles} (+${stolenPts} PT)!`, 'success');
   }
-  sendToBountyAfterUse(applyWinEffects({ winnerId: winner.id, stakeIds: ownIds, loserId: loser.id }));
+  sendToBountyAfterUse(applyWinEffects({ winnerId: winner.id, stakeIds: ownIds, loserId: loser.id }), winner.id);
 }
 
 function forfeitToBounty(bet, fromRect) {
@@ -271,14 +271,16 @@ function payHouseWin(bet) {
   const bettor = getPlayer(bet.bettorId);
   moveCards(bet.stakedCardIds, bettor.id);
   const afterDraft = applyWinEffects({ winnerId: bettor.id, stakeIds: bet.stakedCardIds });
-  if (getBountyCards().some((c) => c.points <= bet.points)) {
-    state.bountyDraft = {
-      winnerId: bettor.id, betLabel: bet.label, totalPts: bet.points, remainingPts: bet.points, draftedTitles: [], returnToBounty: afterDraft,
-    };
+  // Only one winner drafts at a time; later winners wait in line (see finishBountyDraft).
+  if (state.bountyDraft || getBountyCards().some((c) => c.points <= bet.points)) {
+    const draft = { winnerId: bettor.id, betLabel: bet.label, totalPts: bet.points, remainingPts: bet.points, draftedTitles: [], returnToBounty: [] };
+    if (state.bountyDraft) state.bountyDraftQueue.push(draft);
+    else state.bountyDraft = draft;
+    sendToBountyAfterUse(afterDraft, bettor.id);
     renderBountyDraftModal();
     return;
   }
-  sendToBountyAfterUse(afterDraft);
+  sendToBountyAfterUse(afterDraft, bettor.id);
   const minted = mintBankPayout(bettor.id, bet.label, bet.points);
   logEvent('green', html`won vs. House! Bank minted <strong>${minted.title}</strong> — <strong>${bettor.name} earns +${bet.points} PT</strong>`, { actorId: bettor.id });
   toast(`Bank minted "${minted.title}" (+${bet.points} PT) for ${bettor.name}!`, 'success');
@@ -319,7 +321,25 @@ export function finishBountyDraft() {
     closeModal('bounty-draft-modal');
     return;
   }
+  state.bountyDraft = null;
+  closeDraft(draft);
+  // Next winner in line. If nothing in the Bounty Pile fits their winnings, the bank pays them right away.
+  while (state.bountyDraftQueue.length > 0) {
+    const next = state.bountyDraftQueue.shift();
+    if (getBountyCards().some((c) => c.points <= next.remainingPts)) {
+      state.bountyDraft = next;
+      break;
+    }
+    closeDraft(next);
+  }
+  renderBountyDraftModal();
+  checkRoundCompletion();
+  commit();
+  scrollFeedToBottom();
+}
 
+/** Ends a draft (no longer open): the bank mints what's left, and cards held back for it go to the Bounty Pile. */
+function closeDraft(draft) {
   const parts = [];
   if (draft.draftedTitles.length > 0) {
     parts.push(html`drafted <strong>${draft.draftedTitles.join(', ')}</strong> from the Bounty Pile`);
@@ -331,13 +351,7 @@ export function finishBountyDraft() {
   logEvent('green', html`won vs. House — ${raw(parts.join(' and '))}! <strong>${playerName(draft.winnerId)} earns +${draft.totalPts || draft.remainingPts} PT</strong>`, {
     actorId: draft.winnerId,
   });
-
-  sendToBountyAfterUse(draft.returnToBounty ?? []);
-  state.bountyDraft = null;
-  closeModal('bounty-draft-modal');
-  checkRoundCompletion();
-  commit();
-  scrollFeedToBottom();
+  sendToBountyAfterUse(draft.returnToBounty ?? [], draft.winnerId);
 }
 
 /* ---------- Closing the round ---------- */
