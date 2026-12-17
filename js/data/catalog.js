@@ -90,6 +90,26 @@ export const CARD_CATALOG = {
     trigger: ROUND_CARD_TRIGGER,
     lore: '"Tastes like licorice and bad decisions."',
   },
+  beer_farts: {
+    title: 'Beer Farts', points: 1, category: 'Round Card', set: 'occupational_hazards', artKey: 'beer_farts',
+    trigger: ROUND_CARD_TRIGGER,
+    lore: '"It’s not the beer talking. It’s worse."',
+  },
+  patio_chair_hernia: {
+    title: 'Patio Chair Hernia', points: 1, category: 'Round Card', set: 'occupational_hazards', artKey: 'patio_chair_hernia',
+    trigger: ROUND_CARD_TRIGGER,
+    lore: '"Borrowed from the garden. Your back will file a complaint."',
+  },
+  cable_spaghetti: {
+    title: 'Cable Spaghetti', points: 1, category: 'Round Card', set: 'occupational_hazards', artKey: 'cable_spaghetti',
+    trigger: ROUND_CARD_TRIGGER,
+    lore: '"Only scissors can help us now."',
+  },
+  vr_uppercut: {
+    title: 'VR Uppercut', points: 1, category: 'Round Card', set: 'occupational_hazards', artKey: 'vr_uppercut',
+    trigger: ROUND_CARD_TRIGGER,
+    lore: '"Keep your distance: furious windmilling can start at any moment."',
+  },
 
   // Automatic cards: earned by what you do, not handed out. Secret ones aren't mentioned anywhere until earned.
   prescient: {
@@ -200,7 +220,9 @@ export const CARD_CATALOG = {
 export const STARTER_HAND = ['babi_pangang_spek', 'lukewarm_beer', 'blue_screen_of_death'];
 
 /** The endless deck that round cards are drawn from. */
-export const ROUND_CARD_DECK = ['eye_bleach', 'courtesy_flush', 'chainsaw_lullaby', 'dropshot'];
+export const ROUND_CARD_DECK = [
+  'eye_bleach', 'courtesy_flush', 'chainsaw_lullaby', 'dropshot', 'beer_farts', 'patio_chair_hernia', 'cable_spaghetti', 'vr_uppercut',
+];
 
 // Cycled through when filling a hand or the Bounty Pile with +50 preview cards.
 export const PREVIEW_POOL = [
