@@ -84,9 +84,20 @@ async function start() {
   setInterval(tickRoundClock, 1000);
   mobileQuery.addEventListener('change', () => renderAll()); // switch between phone and computer layouts
   // Keep the page as tall as the visible area as the address bar or keyboard comes and goes (see index.html).
-  const fitToScreen = () => document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`);
+  // Brave on Android can bring its bottom toolbar back after a page load without a resize event, which left
+  // the tab bar half hidden. So besides the events, check the height a few times a second.
+  let fittedHeight = 0;
+  const fitToScreen = () => {
+    if (window.innerHeight === fittedHeight) return;
+    fittedHeight = window.innerHeight;
+    document.documentElement.style.setProperty('--app-height', `${fittedHeight}px`);
+  };
   window.addEventListener('resize', fitToScreen);
+  window.addEventListener('pageshow', fitToScreen);
+  document.addEventListener('visibilitychange', fitToScreen);
   window.visualViewport?.addEventListener('resize', fitToScreen);
+  setInterval(fitToScreen, 250);
+  fitToScreen();
   renderAll();
   renderBountyDraftModal();
   scrollFeedToBottom(false);
