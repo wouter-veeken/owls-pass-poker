@@ -1,6 +1,6 @@
 // "Gone, not forgotten" corner (lower left). Only on the LAN table: the name, line and photo come from the
 // server's memories/ folder, which stays off GitHub. The photo is shown as pixel art in the
-// game's own browns.
+// game's own browns; without a photo it shows a pixel silhouette.
 
 import { byId } from './dom.js';
 
@@ -27,6 +27,32 @@ function drawPixelPortrait(canvas, img) {
   ctx.putImageData(pixels, 0, 0);
 }
 
+/**
+ * Until there's a photo (or when it can't be loaded): a pixel silhouette with headphones, in the same palette.
+ * 0-4 index TONES, dark to light.
+ */
+function drawPlaceholderPortrait(canvas) {
+  const { width, height } = canvas;
+  const ctx = canvas.getContext('2d');
+  const cx = (width - 1) / 2;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const head = ((x - cx) / 4.6) ** 2 + ((y - 9) / 5.6) ** 2 <= 1;
+      const ring = Math.hypot((x - cx) / 6.2, (y - 9) / 6.6);
+      const band = ring >= 0.86 && ring <= 1.02 && y <= 8;
+      const cup = (x <= 3 || x >= width - 4) && x >= 1 && x <= width - 2 && y >= 8 && y <= 12;
+      const neck = Math.abs(x - cx) <= 1.6 && y >= 14 && y <= 16;
+      const shoulders = y >= 17 && Math.abs(x - cx) <= Math.min(cx, 4 + (y - 17) * 1.8);
+      let tone = 3;
+      if (head || neck || shoulders) tone = 1;
+      if (band || cup) tone = 0;
+      if (cup && (x === 2 || x === width - 3) && y === 9) tone = 2;
+      ctx.fillStyle = `rgb(${TONES[tone].join(' ')})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
 export async function initMemorial() {
   let memorial;
   try {
@@ -41,12 +67,17 @@ export async function initMemorial() {
   byId('memorial-line').classList.toggle('hidden', !memorial.line);
   byId('memorial').classList.remove('hidden');
 
-  if (!memorial.photoUrl) return;
+  const canvas = byId('memorial-photo');
+  const showPlaceholder = () => {
+    drawPlaceholderPortrait(canvas);
+    canvas.classList.remove('hidden');
+  };
+  if (!memorial.photoUrl) return showPlaceholder();
   const img = new Image();
   img.onload = () => {
-    const canvas = byId('memorial-photo');
     drawPixelPortrait(canvas, img);
     canvas.classList.remove('hidden');
   };
+  img.onerror = showPlaceholder;
   img.src = memorial.photoUrl;
 }
