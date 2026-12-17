@@ -1,24 +1,13 @@
-/* Phone view (js/ui/mobile.js): bottom sheets and pickable card rows. */
+/* Phone view (js/ui/mobile.js): full-screen sheets and pickable card rows. */
 
-.m-sheet-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  background: rgb(var(--ink-rgb) / 0.55);
-}
-
+/* Sheets cover the whole phone view; their top strip keeps the round clock visible. */
 .m-sheet {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   z-index: 41;
   display: flex;
   flex-direction: column;
-  max-height: 88%;
   background: var(--surface-heart);
-  border-top: 3px solid var(--ink);
-  border-radius: 20px 20px 0 0;
 }
 
 /* The scrolling middle of a sheet: scrolling stops at its edges instead of moving the page behind it. */

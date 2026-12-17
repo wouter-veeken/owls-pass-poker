@@ -1,6 +1,6 @@
 // Phone view (narrower than 768 px), for betting, countering and voting quickly on the side.
 // The round, its bets and the clock fill the screen. Hand, ranks, the Bounty Pile and everything else sit
-// behind the bottom bar. The bet slip and the counter-bet slide up from the bottom as sheets.
+// behind the bottom bar. The bet slip, the counter-bet and those panels open as full-screen sheets.
 
 import { BET_TYPES, H2H_VERBS, MIN_EXACT_PLACE, PHASE, VOTE_URGENT_S, ordinal } from '../config.js';
 import { formatClock } from '../core/clock.js';
@@ -288,18 +288,46 @@ function bottomBar() {
 
 /* ---------- Sheets ---------- */
 
-function sheetFrame(key, title, body, footer = '') {
+/** The round clock to keep in view on a sheet, if one is running. */
+function runningClock() {
+  if (state.round.phase === PHASE.OPEN && betSecondsLeft() !== null) return { label: 'BETTING CLOSES IN', seconds: betSecondsLeft(), mode: 'bet' };
+  if (state.round.phase === PHASE.VOTING) return { label: 'VOTING ENDS IN', seconds: voteSecondsLeft(), mode: 'vote' };
+  return null;
+}
+
+const backButton = (step) => html`
+  <button type="button" data-action="m-slip-step" data-step="${step}" aria-label="Back" class="px-btn w-11 h-11 shrink-0 rounded-xl bg-paper font-display text-[15px]">←</button>`;
+
+const primaryButton = (label, action, { disabled = false, cls = 'bg-sage', attrs = '' } = {}) => html`
+  <button type="button" data-action="${action}" ${disabled ? 'disabled' : ''} ${raw(attrs)}
+          class="px-btn shrink-0 px-3 py-2.5 rounded-xl font-display text-[12px] ${cls}">${label}</button>`;
+
+/**
+ * A sheet covering the whole phone view. The strip at the top keeps the round clock in view, and the
+ * step's buttons sit right under it: some phone browsers lay their own controls over the bottom of
+ * the page. The extra space at the end lets every row scroll out from under those controls.
+ */
+function sheetFrame(key, title, body, { back = '', primary = '' } = {}) {
   const enter = ui.mobileSheetAnimate ? 'm-sheet-enter' : '';
   ui.mobileSheetAnimate = false;
+  const r = state.round;
+  const clock = runningClock();
   return html`
-    <div class="m-sheet-backdrop" data-action="m-close-sheet"></div>
     <div class="m-sheet ${enter}" role="dialog" aria-modal="true" aria-label="${title}">
-      <div class="shrink-0 flex items-center justify-between px-4 pt-3 pb-2 border-b-2 border-ink/15">
-        <span class="font-display text-sm">${title}</span>
-        <button type="button" data-action="m-close-sheet" aria-label="Close" class="px-btn w-9 h-9 rounded-full bg-clay font-display text-xs">✕</button>
+      <div class="shrink-0 bg-parchment border-b-[3px] border-ink px-3 py-2 flex items-center gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="font-display text-[9px] text-ink-muted">${r.number ? `ROUND ${r.number}` : 'OWL’S PASS POKER'}${clock ? ` · ${clock.label}` : ''}</div>
+          <div class="font-display text-[12px] text-ink truncate">${r.gameName || 'Ready for Round 1'}</div>
+        </div>
+        ${clock && html`<div data-countdown="${clock.mode}" class="font-display text-2xl leading-none ${clock.seconds <= VOTE_URGENT_S ? 'text-rust' : 'text-ink'}">${formatClock(clock.seconds)}</div>`}
+        <button type="button" data-action="m-close-sheet" aria-label="Close" class="px-btn w-9 h-9 shrink-0 rounded-full bg-clay font-display text-xs">✕</button>
       </div>
-      <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3" data-keep-scroll="${key}">${body}</div>
-      ${footer && html`<div class="shrink-0 px-4 py-3 border-t-2 border-ink/15 bg-paper">${footer}</div>`}
+      <div class="shrink-0 px-3 py-2 flex items-center gap-2 border-b-2 border-ink/15 bg-paper min-h-[3.5rem]">
+        ${back}
+        <span class="flex-1 min-w-0 font-display text-[13px] leading-tight">${title}</span>
+        ${primary}
+      </div>
+      <div class="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-40 space-y-3" data-keep-scroll="${key}">${body}</div>
     </div>`;
 }
 
@@ -357,32 +385,29 @@ function slipSheet() {
       ${s.verb === 'custom' && html`<input id="m-custom-verb" type="text" maxlength="18" placeholder="e.g. narrowly beats" value="${s.customVerb}" aria-label="Your own verb"
                                          class="w-full rounded-xl bg-cream border-2 border-ink px-3 py-2.5 text-[14px] font-bold text-ink" />`}
       ${heading('WHOM?')}${players('b', s.a)}`;
-    return sheetFrame('slip-1', '1 · WHAT’S YOUR CALL?', html`${slipSteps(1)}
+    return sheetFrame('slip-1', '1 · YOUR CALL', html`${slipSteps(1)}
       <div class="grid grid-cols-2 gap-2">${option('kind', 'FINISH', 'Finish')}${option('kind', 'H2H', 'Head-to-head')}</div>
       ${s.kind === 'FINISH' ? finish : h2h}
       <div class="rounded-xl bg-parchment border-2 border-ink px-3 py-2 text-[13px] font-bold" data-slip-label>${label}</div>
       <div class="text-[12px] font-bold text-rust ${problem ? '' : 'hidden'}" data-slip-problem>${problem}</div>`,
-      html`<button type="button" data-action="m-slip-step" data-step="2" ${problem ? 'disabled' : ''} data-slip-next class="w-full px-btn py-3 rounded-xl bg-sage font-display text-[13px]">NEXT: YOUR STAKE →</button>`);
+      { primary: primaryButton('NEXT →', 'm-slip-step', { disabled: Boolean(problem), attrs: 'data-step="2" data-slip-next' }) });
   }
 
   const hand = getPlayableHand(session.playerId);
   const chosen = s.cards.map(getCard).filter(Boolean);
   const total = chosen.reduce((sum, c) => sum + c.points, 0);
   if (s.step === 2) {
-    return sheetFrame('slip-2', '2 · WHAT DO YOU STAKE?', html`${slipSteps(2)}
+    return sheetFrame('slip-2', '2 · YOUR STAKE', html`${slipSteps(2)}
       <div class="rounded-xl bg-parchment border-2 border-ink px-3 py-2 text-[13px] font-bold">${label}</div>
       <div class="flex items-center gap-1.5"><span class="text-[11px] font-bold text-ink-muted">Quick pick:</span>
         ${[1, 2, 3].map((n) => html`<button type="button" data-action="m-quick-stake" data-pts="${n}" class="px-btn px-3 py-1.5 rounded-lg bg-paper font-display text-[12px]">${n} PT</button>`)}</div>
       <div class="space-y-1.5">${hand.map((c) => cardTile(c, { pick: true, selected: s.cards.includes(c.id), disabled: isCurseCard(c) }))}</div>
       ${hand.some(isCurseCard) && html`<p class="text-[11px] font-semibold text-ink-muted">☠ Curses can only ride along on counter-bets.</p>`}`,
-      html`<div class="flex items-center gap-2">
-        <button type="button" data-action="m-slip-step" data-step="1" aria-label="Back" class="px-btn px-4 py-3 rounded-xl bg-paper font-display text-[13px]">←</button>
-        <button type="button" data-action="m-slip-step" data-step="3" ${total > 0 ? '' : 'disabled'} class="flex-1 px-btn py-3 rounded-xl bg-sage font-display text-[13px]">NEXT: CHECK · ${total} PT →</button>
-      </div>`);
+      { back: backButton(1), primary: primaryButton(`NEXT · ${total} PT →`, 'm-slip-step', { disabled: total <= 0, attrs: 'data-step="3"' }) });
   }
 
   const exact = s.kind === 'FINISH' && s.finish === 'PLACE';
-  return sheetFrame('slip-3', '3 · CHECK YOUR BET', html`${slipSteps(3)}
+  return sheetFrame('slip-3', '3 · CHECK', html`${slipSteps(3)}
     <div class="rounded-2xl border-[3px] border-ink bg-paper shadow-hard-3 p-3 space-y-2">
       <div class="font-display text-[17px] leading-snug">${label}</div>
       <div class="text-[13px] font-bold">Stake: ${total} PT</div>
@@ -394,10 +419,7 @@ function slipSheet() {
       <div>⚔ Someone can counter you for ${total} PT, turning it into a 1v1.</div>
       <div class="text-rust-deep font-bold">Bets are final once placed.</div>
     </div>`,
-    html`<div class="flex items-center gap-2">
-      <button type="button" data-action="m-slip-step" data-step="2" aria-label="Back" class="px-btn px-4 py-3 rounded-xl bg-paper font-display text-[13px]">←</button>
-      <button type="button" data-action="m-place-bet" class="flex-1 px-btn py-3 rounded-xl bg-sage font-display text-[14px]">PLACE BET · ${total} PT</button>
-    </div>`);
+    { back: backButton(2), primary: primaryButton(`PLACE BET · ${total} PT`, 'm-place-bet') });
 }
 
 function counterSheet() {
@@ -427,7 +449,7 @@ function counterSheet() {
           <span class="w-5 text-center font-bold ${d.curseId === c.id ? 'text-forest' : 'text-clay-pale'}">${d.curseId === c.id ? '✓' : ''}</span>
         </button>`)}</div>
       <p class="text-[11px] font-semibold text-ink-muted">Win the 1v1 and the curse goes to ${bettor}. Lose, and it comes back to you.</p>`}`,
-    html`<button type="button" data-action="m-lock-counter" ${enough ? '' : 'disabled'} class="w-full px-btn py-3 rounded-xl bg-clay font-display text-[14px]">LOCK IN 1v1 · ${total} PT${d.curseId ? ' + ☠' : ''}</button>`);
+    { primary: primaryButton(`LOCK IN · ${total} PT${d.curseId ? ' + ☠' : ''}`, 'm-lock-counter', { disabled: !enough, cls: 'bg-clay' }) });
 }
 
 function infoSheet(kind) {
