@@ -11,6 +11,7 @@ import {
 import { addCard, emptyPodiumSlots, logEvent, moveCards, pushFeedEvent, session, state } from '../state.js';
 import { closeModal, rectOf, scrollFeedToBottom, toast } from '../ui/dom.js';
 import { animateCardFlight } from '../ui/effects.js';
+import { protectLosingStake } from './memory-effects.js';
 import { renderBountyDraftModal } from '../ui/modals.js';
 import { commit } from '../ui/render.js';
 
@@ -184,7 +185,7 @@ function settleBet(betId, result) {
   } else if (bet.counter) {
     settleCounterBet(bet, result, fromRect);
   } else if (result === NO) {
-    forfeitToBounty(bet, fromRect);
+    if (!protectLosingStake(bet.stakedCardIds, bet.bettorId)) forfeitToBounty(bet, fromRect);
   } else {
     payHouseWin(bet);
   }
@@ -222,11 +223,13 @@ function settleCounterBet(bet, result, fromRect) {
   const challenger = getPlayer(bet.counter.challengerId);
   const winner = bettorWon ? bettor : challenger;
   const loser = bettorWon ? challenger : bettor;
+  const ownIds = bettorWon ? bet.stakedCardIds : bet.counter.stakedCardIds;
   const wonIds = bettorWon ? bet.counter.stakedCardIds : bet.stakedCardIds;
   const stolenPts = sumCardPoints(wonIds);
 
-  moveCards(bettorWon ? bet.stakedCardIds : bet.counter.stakedCardIds, winner.id);
-  const stolen = moveCards(wonIds, winner.id, `Stolen by ${winner.name} from ${loser.name} (Round ${round})`);
+  moveCards(ownIds, winner.id);
+  const saved = protectLosingStake(wonIds, loser.id);
+  const stolen = saved ? [] : moveCards(wonIds, winner.id, `Stolen by ${winner.name} from ${loser.name} (Round ${round})`);
   const handRect = rectOf('#hand-column');
   stolen.forEach((card) => animateCardFlight(card, fromRect, handRect));
 
@@ -243,6 +246,10 @@ function settleCounterBet(bet, result, fromRect) {
       : html` (<strong>☠ ${curse.title}</strong> bounced back to ${challenger.name})`;
   }
 
+  if (saved) {
+    logEvent('green', html`won the 1v1 vs. <strong>${loser.name}</strong>, but their stake was saved${curseNote}`, { actorId: winner.id });
+    return;
+  }
   const titles = stolen.map((c) => c.title).join(', ');
   logEvent('green', html`won 1v1 vs. <strong>${loser.name}</strong> and stole <strong>${titles}</strong>! <strong>${winner.name} earns +${stolenPts} PT</strong>${curseNote}`, { actorId: winner.id });
   toast(`${winner.name} stole ${titles} (+${stolenPts} PT)!`, 'success');
