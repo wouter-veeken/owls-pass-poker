@@ -15,6 +15,7 @@ import {
 } from '../selectors.js';
 import { session, state, ui } from '../state.js';
 import { inspectableCard } from './card-view.js';
+import { roundLivePanel } from './live.js';
 import { byId } from './dom.js';
 import { avatar, OUTCOME_CLASS, OUTCOME_LABEL } from './fragments.js';
 
@@ -76,7 +77,7 @@ function roundAction() {
       ${bigButton(away ? 'YOU’RE AWAY' : isReady ? '✓ I’M READY (TAP TO UNDO)' : 'I’M READY', 'toggle-ready', `mt-2 ${isReady ? 'bg-sage' : 'bg-paper'}`, away || !me ? 'disabled' : '')}
       ${betSecondsLeft() === null && html`<p class="mt-1.5 text-[11px] font-semibold text-ink-muted text-center">The 2-minute betting clock starts at the first bet or ready-up.</p>`}`;
   }
-  if (r.phase === PHASE.LOCKED) return html`<div class="mt-2.5">${bigButton('MATCH OVER? END MATCH → VOTE', 'end-match', 'bg-clay')}</div>`;
+  if (r.phase === PHASE.LOCKED) return html`<div class="mt-2.5">${roundLivePanel({ compact: true })}</div>`;
   if (r.phase === PHASE.VOTING) return html`<p class="mt-2 text-[11px] font-bold text-ink-soft">Vote before time runs out. The most votes wins.</p>`;
   if (getHumanPlayers().length === 0) return html`<div class="mt-2.5">${bigButton('+ REGISTER A PLAYER', 'open-auth', 'bg-sage')}</div>`;
   const nextNum = r.number + 1;

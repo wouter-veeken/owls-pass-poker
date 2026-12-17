@@ -11,6 +11,7 @@ import {
 } from '../selectors.js';
 import { session, state, ui } from '../state.js';
 import { cardHTML, inspectableCard } from './card-view.js';
+import { roundLivePanel } from './live.js';
 import { byId } from './dom.js';
 import { avatar, ptPill } from './fragments.js';
 
@@ -256,7 +257,21 @@ const dropPlaceholder = (staged) => staged
     </div>`;
 
 /** The betting mat is shown only while the round is open and the current player hasn't bet yet. */
+/** Rebuilds the "round in progress" panel only when it changes, so its animations don't restart. */
+let livePanelHtml = '';
+function renderLivePanel() {
+  const panel = byId('round-live-panel');
+  const live = state.round.phase === PHASE.LOCKED;
+  panel.classList.toggle('hidden', !live);
+  const next = live ? String(roundLivePanel()) : '';
+  if (next !== livePanelHtml) {
+    livePanelHtml = next;
+    panel.innerHTML = next;
+  }
+}
+
 export function renderWagerMat() {
+  renderLivePanel();
   const canBet = state.round.phase === PHASE.OPEN && Boolean(getCurrentPlayer()) && !hasPlayerBet(session.playerId);
   byId('new-wager-mat').classList.toggle('hidden', !canBet);
   if (!canBet) return;

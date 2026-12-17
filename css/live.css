@@ -1,0 +1,120 @@
+/* "Round in progress" panel (js/ui/live.js): the owl at the controls and a ticker through this round's bets. */
+.round-live {
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f4e4b5, #e6c267);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e11d48;
+  box-shadow: 0 0 8px #e11d48;
+  animation: liveBlink 1s steps(1) infinite;
+}
+
+.live-owl > svg {
+  image-rendering: pixelated;
+  animation: liveBob 0.5s ease-in-out infinite alternate;
+}
+
+.live-key {
+  animation: liveKey 1.2s steps(1) infinite;
+}
+
+.live-pop {
+  position: absolute;
+  font: 700 13px/1 'Space Grotesk', system-ui, sans-serif;
+  color: var(--ink);
+  opacity: 0;
+  animation: livePop 2.4s ease-out infinite;
+}
+
+.live-end {
+  font: 700 12px/1 'Space Grotesk', system-ui, sans-serif;
+  color: var(--ink);
+  background: #e3a878;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--ink);
+  padding: 10px 14px;
+}
+
+.live-end:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* A news ticker: the label stays put while this round's bets scroll past */
+.live-ticker {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff5d6;
+  font: 700 12.5px/1 'Space Grotesk', system-ui, sans-serif;
+  overflow: hidden;
+}
+
+.live-ticker-label {
+  flex-shrink: 0;
+  padding: 7px 8px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+.live-ticker-track {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 7px 0;
+}
+
+.live-ticker-track span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: liveTick 16s linear infinite;
+}
+
+@keyframes liveBlink { 50% { opacity: 0.2; } }
+@keyframes liveBob { to { transform: translateY(-3px) rotate(-1.5deg); } }
+@keyframes liveKey { 0%, 100% { fill: #faf5ea; } 50% { fill: #6d9157; } }
+@keyframes liveTick { to { transform: translateX(-100%); } }
+@keyframes livePop {
+  0%   { opacity: 0; transform: translateY(6px) scale(0.6); }
+  15%  { opacity: 1; transform: translateY(0) scale(1); }
+  80%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-26px); }
+}
+
+/* Reduced motion: everything stands still and the ticker wraps instead of scrolling */
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .live-owl > svg,
+  .live-key,
+  .live-pop,
+  .live-ticker-track span {
+    animation: none;
+  }
+
+  .live-pop {
+    display: none;
+  }
+
+  .live-ticker-track {
+    white-space: normal;
+    padding: 7px 10px;
+    line-height: 1.35;
+  }
+
+  .live-ticker-track span {
+    padding-left: 0;
+  }
+}

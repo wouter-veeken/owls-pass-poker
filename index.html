@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="css/table.css" />
   <link rel="stylesheet" href="css/animations.css" />
   <link rel="stylesheet" href="css/ghost.css" />
+  <link rel="stylesheet" href="css/live.css" />
   <link rel="stylesheet" href="css/mobile.css" />
 
   <script type="module" src="js/main.js"></script>
@@ -184,6 +185,9 @@
 
       <!-- Timestamped event stream -->
       <div id="event-feed-stream" class="feed-scroll flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-3.5 space-y-2.5 bg-paper" aria-live="polite"></div>
+
+      <!-- Round in progress: visible while the round is locked (js/ui/live.js) -->
+      <div id="round-live-panel" class="hidden shrink-0 border-t-[3px] border-ink bg-paper px-3 sm:px-4 py-3"></div>
 
       <!-- Betting mat: visible only while the round is open and you haven't placed your bet -->
       <div id="new-wager-mat" data-drop-zone="new-wager" class="drop-zone shrink-0 border-t-[3px] border-ink bg-sage-pale px-3 sm:px-4 py-3">
