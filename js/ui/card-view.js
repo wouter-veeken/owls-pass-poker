@@ -136,8 +136,8 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
 
   const back = html`
     <div class="tcg-card-face tcg-card-back ${s.pad}">
-      <div class="h-full w-full rounded-md bg-paper/95 border-2 border-ink p-2.5 flex flex-col justify-between overflow-hidden">
-        <div>
+      <div class="h-full w-full rounded-md bg-paper/95 border-2 border-ink p-2.5 flex flex-col overflow-hidden">
+        <div class="tcg-back-scroll flex-1 min-h-0 overflow-y-auto pr-1">
           <div class="flex items-center justify-between gap-1 border-b-2 border-ink pb-1.5 mb-2">
             <span class="font-display ${s.detailed ? 'text-xs' : 'text-[9px]'} text-ink truncate">${card.title}</span>
             <span class="font-display text-[10px] px-1.5 py-0.5 rounded border border-ink ${cursed ? 'bg-rust text-paper' : 'bg-gold text-ink'}">${card.points} PT</span>
@@ -160,7 +160,7 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
             </div>`}
           <div>
             <div class="font-display text-[8.5px] text-forest uppercase mb-1">Custody Trail</div>
-            <ul class="space-y-1 max-h-[120px] overflow-y-auto pr-1">
+            <ul class="space-y-1">
               ${history.length
                 ? history.map((h) => html`
                   <li class="flex items-start gap-1.5 text-[10px] leading-snug text-ink-soft">
@@ -171,7 +171,7 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
             </ul>
           </div>
         </div>
-        <div class="pt-1.5 border-t border-dashed border-ink/30 flex items-center justify-between text-[9.5px] font-bold text-ink-muted">
+        <div class="shrink-0 mt-1.5 pt-1.5 border-t border-dashed border-ink/30 flex items-center justify-between text-[9.5px] font-bold text-ink-muted">
           <span>Origin: ${origin}</span>
           <span>Wagered: ${wagered}×</span>
         </div>

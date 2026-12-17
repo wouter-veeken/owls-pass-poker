@@ -470,3 +470,17 @@
   border: 3px solid #8f2d14;
   box-shadow: 5px 5px 0 #1a0e0b;
 }
+
+/* The back of a card scrolls when its content doesn't fit (effect, set, custody trail); the origin line stays put. */
+.tcg-back-scroll {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink-rgb) / 0.35) transparent;
+  touch-action: pan-y;
+}
+
+/* Only the face turned toward you takes the pointer, so a flipped card's back can scroll. */
+.tcg-card-scene.is-flipped .tcg-card-front,
+.tcg-card-scene:not(.is-flipped) .tcg-card-back {
+  pointer-events: none;
+}
