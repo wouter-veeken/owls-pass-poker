@@ -46,6 +46,25 @@ const VARIANTS = {
   plain: { scene: 'rarity-1', gem: 'bg-[#d9c5a7] text-ink', spine: 'bg-[#f8f0df] border-ink text-ink' },
 };
 
+// Flavor text gets a smaller font as it gets longer, so it fits the front instead of being cut off. Small cards
+// leave out flavor text that doesn't fit; the big card and the back always show all of it. (Up to: characters.)
+const LORE_FIT = {
+  sm: [[26, 'text-[8px] leading-tight'], [48, 'text-[7px] leading-tight']],
+  md: [[46, 'text-[9.5px] leading-snug'], [72, 'text-[8.5px] leading-snug'], [Infinity, 'text-[7.5px] leading-snug line-clamp-4']],
+};
+// With the effect pointer at the bottom of the box there's less room (small effect cards show only the pointer).
+const LORE_FIT_WITH_EFFECT = {
+  sm: [],
+  md: [[26, 'text-[9.5px] leading-snug'], [46, 'text-[8.5px] leading-snug'], [Infinity, 'text-[7.5px] leading-snug line-clamp-3']],
+};
+const EFFECT_HINT = { sm: 'text-[7px] leading-tight', md: 'text-[7.5px] leading-tight', lg: 'text-xs' };
+
+function loreClass(text, size, s, hasEffect) {
+  const steps = (hasEffect ? LORE_FIT_WITH_EFFECT : LORE_FIT)[size];
+  if (!steps) return s.lore; // the big card has room for everything
+  return steps.find(([max]) => text.length <= max)?.[1] ?? null;
+}
+
 // Memory cards: twinkling sparkles on the front and specks of light drifting up around the card (css/cards.css).
 const MEMORY_SPARKLES = `<div class="tcg-memory-sparkles">${'<span></span>'.repeat(5)}</div>`;
 const MEMORY_MOTES = `<div class="tcg-memory-motes" aria-hidden="true">${'<span></span>'.repeat(6)}</div>`;
@@ -82,8 +101,10 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
   const set = SETS[setKey];
   const multiplier = cardMultiplier(card);
   const textColor = cursed ? 'text-[#f2d4c2]' : memory ? 'text-[#eafff4]' : 'text-[#3a281a]';
-  // Every front, the big inspector card's too, points to the back, which has the whole effect text.
-  const frontEffect = card.effect && 'Special effect! See the back of the card.';
+  // Effect cards (memory cards) end their text box with a pointer to the back, where the whole effect is. On
+  // standard-size cards their picture is a bit shorter, to make room for it.
+  const hasEffect = Boolean(card.effect);
+  const lore = card.lore ? loreClass(card.lore, size, s, hasEffect) : null;
 
   const front = html`
     <div class="tcg-card-face tcg-card-front ${s.pad}">
@@ -97,7 +118,7 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
         <div class="${s.gem} ${variant.gem} rounded-md ${s.border} border-ink font-display font-bold flex items-center justify-center shrink-0 shadow-hard-1">${card.points}</div>
       </div>
 
-      <div class="relative z-[2] ${s.art} w-full rounded-md ${s.border} border-ink overflow-hidden ${cursed ? 'bg-ash' : 'bg-paper'} shrink-0">
+      <div class="relative z-[2] ${hasEffect && size === 'md' ? 'h-[60px]' : s.art} w-full rounded-md ${s.border} border-ink overflow-hidden ${cursed ? 'bg-ash' : 'bg-paper'} shrink-0">
         ${cardArtwork(card, cursed)}
         ${!s.tiny && variant.badge && html`
           <span class="absolute top-0.5 left-0.5 px-1 border rounded text-[7.5px] font-display ${variant.badgeClass}">${variant.badge}</span>`}
@@ -116,11 +137,11 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
             <span class="truncate">${variant.tag ?? origin}</span>
           </div>`
         : html`
-          <div class="relative z-[2] mt-1.5 flex-1 rounded-md border p-1.5 flex flex-col justify-between overflow-hidden ${cursed ? 'bg-[#2a1712]/95 border-ember/80' : memory ? 'tcg-memory-text' : 'bg-paper/92 border-ink/40'}">
-            <div class="min-h-0">
-              ${frontEffect && html`<p class="${s.lore} font-bold ${s.detailed ? '' : 'line-clamp-3'} ${textColor}">${frontEffect}</p>`}
-              <p class="${s.lore} italic font-medium ${frontEffect ? 'line-clamp-1 mt-0.5' : 'line-clamp-3'} ${memory ? 'text-[#b8ffd9]' : textColor}">${card.lore || ''}</p>
+          <div class="relative z-[2] mt-1.5 flex-1 rounded-md border p-1.5 flex flex-col overflow-hidden ${cursed ? 'bg-[#2a1712]/95 border-ember/80' : memory ? 'tcg-memory-text' : 'bg-paper/92 border-ink/40'}">
+            <div class="flex-1 min-h-0">
+              ${lore && html`<p class="${lore} italic font-medium ${memory ? 'text-[#b8ffd9]' : textColor}">${card.lore}</p>`}
             </div>
+            ${hasEffect && html`<p class="${EFFECT_HINT[size] ?? EFFECT_HINT.md} font-bold pt-0.5 ${textColor}">Special effect! See back of card.</p>`}
             ${s.detailed && html`
               <div class="pt-1.5 mt-1 border-t border-dashed flex items-center justify-between text-[10px] font-semibold ${cursed ? 'border-[#e06338]/35 text-clay' : 'border-ink/25 text-ink-muted'}">
                 <span>Origin: ${origin}</span>

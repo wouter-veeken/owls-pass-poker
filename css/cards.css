@@ -484,3 +484,26 @@
 .tcg-card-scene:not(.is-flipped) .tcg-card-back {
   pointer-events: none;
 }
+
+/*
+ * Hide the side turned away outright, at the moment the card is edge-on (0.066 s into the 0.5 s flip with its
+ * easing). Safari and Brave on iOS don't always honor backface-visibility for faces with layered content, and
+ * showed the front mirrored on the back.
+ */
+.tcg-card-scene {
+  --flip-edge: 0.066s;
+}
+
+.tcg-card-front,
+.tcg-card-back {
+  transition: visibility 0s linear var(--flip-edge);
+}
+
+.tcg-card-back,
+.tcg-card-scene.is-flipped .tcg-card-front {
+  visibility: hidden;
+}
+
+.tcg-card-scene.is-flipped .tcg-card-back {
+  visibility: visible;
+}
