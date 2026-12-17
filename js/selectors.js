@@ -12,7 +12,11 @@ export { getCard };
 /* ---------- Players ---------- */
 
 export const getPlayer = (id) => state.players.find((p) => p.id === id);
-export const getCurrentPlayer = () => getPlayer(session.playerId);
+/** The signed-in player. Never the ghost: nobody can play as him. */
+export const getCurrentPlayer = () => {
+  const player = getPlayer(session.playerId);
+  return isGhost(player) ? undefined : player;
+};
 /** The Ghost of Xaverius is on the leaderboard and bets, but isn't a player in any other way. */
 export const isGhost = (player) => player?.id === GHOST_ID;
 
@@ -36,7 +40,7 @@ export const isInactive = (player) =>
 /** Online and not inactive: these players count toward the ready check, vote majorities and quorums. */
 export const getActivePlayers = () => getHumanPlayers().filter((p) => p.active && !isInactive(p));
 export const playerName = (id, fallback = 'Player') => getPlayer(id)?.name ?? fallback;
-export const findPlayerByName = (name) => state.players.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+export const findPlayerByName = (name) => getHumanPlayers().find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
 
 export const getRankedPlayers = () =>
   [...state.players].sort((a, b) => getPlayerPoints(b.id) - getPlayerPoints(a.id));

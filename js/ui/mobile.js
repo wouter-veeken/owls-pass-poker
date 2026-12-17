@@ -137,7 +137,7 @@ function ghostBetCard(bet) {
   } else if (canCounterBet(bet)) {
     footer = html`<button type="button" data-action="m-counter" data-bet-id="${bet.id}" class="ghost-btn w-full">⚔ COUNTER THE GHOST · ${bet.points} PT</button>`;
   } else {
-    footer = html`<div class="ghost-text">Nobody countered him.</div>`;
+    footer = html`<div class="ghost-text">${state.round.phase === PHASE.OPEN ? 'Against the house' : 'Nobody countered him.'}</div>`;
   }
   return html`
     <div class="ghost-bet p-3 ${enter}">

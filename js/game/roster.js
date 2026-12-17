@@ -1,11 +1,11 @@
 // Zero-auth roster (unique names, no passwords) and automatic Online/Away presence for this tab.
 
-import { AWAY_TIMEOUT_MS, PRESENCE_POLL_MS } from '../config.js';
+import { AWAY_TIMEOUT_MS, GHOST_NAME, PRESENCE_POLL_MS } from '../config.js';
 import { html } from '../core/html.js';
 import { AVATARS, DEFAULT_AVATAR_KEY } from '../data/art.js';
 import { STARTER_HAND } from '../data/catalog.js';
 import { cardFromTemplate, createPlayer, sumPoints } from '../model.js';
-import { findPlayerByName, getCurrentPlayer, getPlayer, isInactive } from '../selectors.js';
+import { findPlayerByName, getCurrentPlayer, getPlayer, isGhost, isInactive } from '../selectors.js';
 import { addCard, clearStaging, logEvent, session, setAwayOnPurpose, setSessionPlayer, state, ui } from '../state.js';
 import { isShared, runAction } from '../sync.js';
 import { openAuthModal } from '../ui/auth-modal.js';
@@ -24,7 +24,7 @@ function switchToPlayer(player) {
 
 export function signIn(playerId) {
   const player = getPlayer(playerId);
-  if (!player) return;
+  if (!player || isGhost(player)) return;
   switchToPlayer(player);
   closeModal('auth-modal');
   commit({ resetBetTargets: true });
@@ -52,6 +52,7 @@ function uniquePlayerId(name) {
 export function registerPlayer(rawName, avatarKey) {
   const name = rawName.trim();
   if (name.length < 2) return { error: 'Name must be at least 2 characters.' };
+  if (name.toLowerCase() === GHOST_NAME.toLowerCase()) return { error: `That name belongs to the ${GHOST_NAME}.` };
   const duplicate = findPlayerByName(name);
   if (duplicate) return { duplicate };
 
