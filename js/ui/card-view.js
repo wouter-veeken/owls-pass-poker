@@ -82,8 +82,8 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
   const set = SETS[setKey];
   const multiplier = cardMultiplier(card);
   const textColor = cursed ? 'text-[#f2d4c2]' : memory ? 'text-[#eafff4]' : 'text-[#3a281a]';
-  // Effect texts don't fit a small front: it points to the back, which (like the big inspector card) has the whole text.
-  const frontEffect = card.effect && (s.detailed ? card.effect : 'Special effect! See the back of the card.');
+  // Every front, the big inspector card's too, points to the back, which has the whole effect text.
+  const frontEffect = card.effect && 'Special effect! See the back of the card.';
 
   const front = html`
     <div class="tcg-card-face tcg-card-front ${s.pad}">
