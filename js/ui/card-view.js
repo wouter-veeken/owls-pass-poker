@@ -36,7 +36,7 @@ const VARIANTS = {
   },
   memory: {
     gem: 'tcg-memory-gem text-ink',
-    icon: '✧', tag: '✧ MEMORY', badge: '✧ MEMORY',
+    icon: '✧', tag: '📼 RAM', badge: '📼 RAM', // the set's name, in the memory badge's style
     badgeClass: 'bg-[#08142e]/90 border-[#8fffc8] text-[#b8ffd9]',
     spine: 'bg-gradient-to-r from-[#0f2a3e] to-[#1c1440] border-ink text-[#eafff4]',
   },
@@ -105,7 +105,7 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
         ${multiplier > 1 && html`
           <span class="absolute top-0.5 right-0.5 px-1 rounded border border-ink bg-gold font-display text-[8px] font-bold text-ink shadow-hard-1"
                 title="${set.name}: this card counts ×${multiplier} for its owner">×${multiplier}</span>`}
-        ${!s.tiny && html`
+        ${!s.tiny && !memory && html`
           <span class="absolute bottom-0.5 right-0.5 max-w-[92%] truncate px-1 border rounded text-[7.5px] font-display ${cursed ? 'bg-[#2d1712]/90 border-[#e06338] text-clay-pale' : 'bg-paper/95 border-ink text-ink-warm'}"
                 ${set ? html`title="Set: ${set.name}"` : ''}>${set ? `${set.icon} ${set.short}` : card.category || 'IRL'}</span>`}
       </div>
