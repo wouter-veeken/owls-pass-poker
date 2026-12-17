@@ -160,3 +160,53 @@ svg.pixel-art {
 .presence-pill.is-away .presence-dot {
   background-color: #9c8269;
 }
+
+/* Testing tools (demo reset, +50 previews, instant consensus) only make sense when playing solo.
+   On a shared LAN table they'd let one player override everyone, so they're hidden. */
+.shared-table [data-test-tool] {
+  display: none !important;
+}
+
+/* Player menu in the header */
+.menu-item {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-align: left;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  outline: none;
+  background: var(--gold-light);
+}
+
+.menu-item-danger {
+  color: #8a2f15;
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: rgb(var(--ink-rgb) / 0.15);
+}
+
+/* Shown only on a shared LAN table (for example "Sign out"). */
+body:not(.shared-table) [data-shared-only] {
+  display: none !important;
+}
+
+/* Memorial portrait: drawn tiny on a canvas, shown large with hard pixel edges */
+.memorial-photo {
+  width: 60px;
+  height: 75px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--ink);
+}

@@ -8,9 +8,9 @@ import { isPodiumDerivedBet, safeImageUrl, suggestNextRoundName } from '../model
 import {
   canCounterBet, countBetVotes, countPodiumVotes, cursePointsFor, getActivePlayers, getActivePodiumPositions,
   getBet, getCard, getCards, getClaimedPodiumPlayerIds, getCounterStage, getNomination, getNominationQuorum,
-  getPlayer, getResolution, getStrictMajority, isCurrentRoundBet, isPodiumComplete, playerName, sumCardPoints,
+  getPlayer, getResolution, getStrictMajority, isCurrentRoundBet, isPodiumComplete, playerName, sumCardPoints, voteSecondsLeft,
 } from '../selectors.js';
-import { freshEventIds, state } from '../state.js';
+import { freshEventIds, session, state, ui } from '../state.js';
 import { inspectableCard } from './card-view.js';
 import { byId } from './dom.js';
 import { avatar, outcomeStamp, playerChip, ptPill } from './fragments.js';
@@ -223,7 +223,7 @@ function podiumSettledRow(pos, slot) {
 
 function podiumVotingRow(res, pos, slot, isActive) {
   const tallies = countPodiumVotes(slot);
-  const myVote = slot.votes?.[state.currentPlayerId];
+  const myVote = slot.votes?.[session.playerId];
   const claimed = getClaimedPodiumPlayerIds(res);
   const candidates = state.players.map((p) => {
     const taken = claimed.includes(p.id);
@@ -238,7 +238,7 @@ function podiumVotingRow(res, pos, slot, isActive) {
           <span class="font-display text-[9.5px] px-1 rounded ${count > 0 ? 'bg-gold border border-ink' : 'text-ink-faint'}">(${count})</span>
         </button>
         ${!taken && isActive && html`
-          <button type="button" data-action="podium-settle" ${voteData} title="Instant consensus: award ${pos.label} to ${p.name}"
+          <button type="button" data-action="podium-settle" ${voteData} data-test-tool title="Instant consensus: award ${pos.label} to ${p.name}"
                   class="px-1.5 py-1.5 border-l-2 border-ink bg-oat hover:bg-sage font-display text-[9px] text-forest">✓</button>`}
       </div>`;
   });
@@ -281,7 +281,7 @@ function questionRow(bet) {
   }
 
   const { yes, no } = countBetVotes(bet);
-  const myVote = bet.votes?.[state.currentPlayerId];
+  const myVote = bet.votes?.[session.playerId];
   return html`
     <div class="py-2.5 first:pt-1 last:pb-0 flex flex-wrap items-center justify-between gap-2.5">
       <div class="min-w-0 flex-1">
@@ -293,7 +293,7 @@ function questionRow(bet) {
                 class="px-btn px-3 py-1.5 rounded-xl font-display text-[10px] text-ink ${myVote === 'YES' ? 'bg-[#9bb87e] ring-2 ring-ink' : 'bg-sage-pale hover:bg-sage'}">YES (${yes})</button>
         <button type="button" data-action="bet-vote" data-bet-id="${bet.id}" data-choice="NO"
                 class="px-btn px-3 py-1.5 rounded-xl font-display text-[10px] ${myVote === 'NO' ? 'bg-clay-burnt text-paper ring-2 ring-ink' : 'bg-clay-pale hover:bg-clay text-ink'}">NO (${no})</button>
-        <div class="flex items-center gap-1 pl-1 ml-0.5 border-l border-ink/20" title="Instant consensus settle">
+        <div class="flex items-center gap-1 pl-1 ml-0.5 border-l border-ink/20" title="Instant consensus settle" data-test-tool>
           <button type="button" data-action="bet-settle" data-bet-id="${bet.id}" data-choice="YES" title="Pass YES immediately"
                   class="px-1.5 py-1 rounded-lg bg-paper border border-ink/50 hover:bg-sage font-display text-[9px] text-forest">✓</button>
           <button type="button" data-action="bet-settle" data-bet-id="${bet.id}" data-choice="NO" title="Pass NO immediately"
@@ -311,7 +311,7 @@ function resolutionItem(evt) {
   const bets = (res.betIds || []).map(getBet).filter(Boolean);
   const questionBets = bets.filter((b) => !isPodiumDerivedBet(b));
   const everythingDone = isPodiumComplete(res) && bets.every((b) => b.settled);
-  const secs = state.round.voteTimer || 0;
+  const secs = voteSecondsLeft();
   const urgent = isTimerUrgent(secs);
 
   const podiumRows = getActivePodiumPositions().map((pos) => {
@@ -431,7 +431,7 @@ function nominationKicker(nom) {
 }
 
 function cosignLabel(nom, quorum) {
-  const me = state.currentPlayerId;
+  const me = session.playerId;
   if (me === nom.targetId) return 'FOR YOU';
   if (nom.cosigners.includes(me)) return '✓ SIGNED';
   if (nom.isCursed) return nom.minted ? `DEEPEN (${cursePointsFor(nom.cosigners.length, quorum)} PT)` : 'CO-SIGN CURSE';
@@ -452,7 +452,7 @@ function nominationItem(evt) {
   const style = NOMINATION_STYLES[nom.isCursed ? 'curse' : nom.isLegendary ? 'legendary' : 'praise'];
   const target = getPlayer(nom.targetId);
   const quorum = getNominationQuorum(nom);
-  const me = state.currentPlayerId;
+  const me = session.playerId;
   const imageUrl = safeImageUrl(nom.imageUrl);
   const emblem = imageUrl
     ? html`<img src="${imageUrl}" alt="${nom.title}" data-fallback class="w-14 h-14 object-cover rounded-xl border-2 border-ink shadow-hard-2 bg-paper shrink-0" />`
@@ -463,7 +463,7 @@ function nominationItem(evt) {
     : html`
       <button type="button" data-action="cosign" data-nom-id="${nom.id}" ${nom.cosigners.includes(me) || me === nom.targetId ? 'disabled' : ''}
               class="px-btn px-3 py-1.5 rounded-xl font-display text-[10px] font-bold ${style.cosign}">${cosignLabel(nom, quorum)}</button>
-      <button type="button" data-action="cosign-all" data-nom-id="${nom.id}" title="Instant consensus: everyone co-signs"
+      <button type="button" data-action="cosign-all" data-nom-id="${nom.id}" data-test-tool title="Instant consensus: everyone co-signs"
               class="px-btn px-2 py-1.5 rounded-xl bg-paper hover:bg-silver-light font-display text-[9px] text-forest">${style.allLabel}</button>`;
 
   return feedRow(evt, html`
@@ -502,7 +502,7 @@ function nextRoundPanel() {
 
   const isClosed = r.phase === PHASE.CLOSED;
   const nextNum = r.number + 1;
-  const draftName = state.nextRoundDraftName || suggestNextRoundName(r.gameName, nextNum);
+  const draftName = ui.nextRoundName ?? (state.nextRoundDraftName || suggestNextRoundName(r.gameName, nextNum));
   const canStart = isClosed && state.players.length > 0;
   let status;
   if (!isClosed) status = `Name Round ${nextNum} now — Start unlocks once Podium & bets settle above`;
@@ -548,18 +548,28 @@ const emptyFeed = html`
 
 export function renderFeed() {
   const stream = byId('event-feed-stream');
+  // Another device's move re-renders the feed; keep the cursor if someone is typing in it.
+  const typing = stream.contains(document.activeElement) && document.activeElement.id ? document.activeElement : null;
+  const caret = typing && [typing.selectionStart, typing.selectionEnd];
+
   const items = state.feedEvents.length === 0
     ? emptyFeed
     : state.feedEvents.map((evt) => ITEM_RENDERERS[evt.kind]?.(evt) ?? '');
   stream.innerHTML = html`${items}${nextRoundPanel()}`;
   updateTimerDisplays();
+
+  const input = typing && byId(typing.id);
+  if (input) {
+    input.focus();
+    if (caret) input.setSelectionRange(...caret);
+  }
 }
 
 const timerPercent = (secs) => Math.max(0, Math.min(100, (secs / VOTE_DURATION_S) * 100));
 
 /** Updates every vote-timer readout in place (called each second without a full re-render). */
 export function updateTimerDisplays() {
-  const secs = Math.max(0, state.round.voteTimer || 0);
+  const secs = voteSecondsLeft();
   const urgent = isTimerUrgent(secs);
   document.querySelectorAll('[data-vote-timer]').forEach((el) => {
     el.textContent = `${secs}s`;

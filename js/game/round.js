@@ -1,15 +1,15 @@
 // Round lifecycle: OPEN (bets + 75% ready check) -> LOCKED (match live) -> VOTING -> CLOSED -> next round.
 
 import { PHASE, VOTE_DURATION_S } from '../config.js';
+import { now } from '../core/clock.js';
 import { html } from '../core/html.js';
-import { createRound, isPodiumDerivedBet, suggestNextRoundName } from '../model.js';
-import { getCurrentPlayer, getReadyStatus, isPodiumComplete } from '../selectors.js';
-import { clearStaging, logEvent, pushFeedEvent, state } from '../state.js';
+import { createRound, suggestNextRoundName } from '../model.js';
+import { getCurrentPlayer, getReadyStatus } from '../selectors.js';
+import { clearStaging, logEvent, pushFeedEvent, state, ui } from '../state.js';
 import { openAuthModal } from '../ui/auth-modal.js';
 import { scrollFeedToBottom, toast } from '../ui/dom.js';
-import { renderBountyDraftModal } from '../ui/modals.js';
 import { commit } from '../ui/render.js';
-import { ensureResolution, startVoteTimer, stopVoteTimer } from './resolution.js';
+import { ensureResolution } from './resolution.js';
 
 export function toggleReady() {
   const me = getCurrentPlayer();
@@ -40,16 +40,16 @@ export function lockRound() {
 export function startVoting() {
   if (state.round.phase !== PHASE.LOCKED) return;
   state.round.phase = PHASE.VOTING;
-  state.round.voteTimer = VOTE_DURATION_S;
+  state.round.voteEndsAt = now() + VOTE_DURATION_S * 1000;
   state.nextRoundDraftName = suggestNextRoundName(state.round.gameName, state.round.number + 1);
   ensureResolution(state.round.number);
-  startVoteTimer();
   toast('Match ended! Vote on Podium & Bet outcomes at the bottom of the feed.', 'info');
   commit();
   scrollFeedToBottom();
 }
 
-export function startNewRound() {
+/** name: what the starting player typed for the round; empty falls back to a suggestion. */
+export function startNewRound(name = state.nextRoundDraftName) {
   const { number, gameName } = state.round;
   if (state.round.phase !== PHASE.CLOSED) return toast(`Close Round ${number} first before starting a new round!`, 'warn');
   if (state.players.length === 0) {
@@ -58,26 +58,16 @@ export function startNewRound() {
     return;
   }
 
-  stopVoteTimer();
   state.pastBets.push(...state.round.bets);
   const nextNum = number + 1;
-  const name = state.nextRoundDraftName.trim() || suggestNextRoundName(gameName, nextNum);
+  const roundName = (name || '').trim() || suggestNextRoundName(gameName, nextNum);
   state.nextRoundDraftName = '';
+  ui.nextRoundName = null;
   clearStaging();
-  state.round = createRound(nextNum, name, PHASE.OPEN);
+  state.round = createRound(nextNum, roundName, PHASE.OPEN);
 
-  pushFeedEvent({ kind: 'ROUND_START', roundNum: nextNum, gameName: name });
-  toast(`Started Round ${nextNum}: ${name}`, 'success');
+  pushFeedEvent({ kind: 'ROUND_START', roundNum: nextNum, gameName: roundName });
+  toast(`Started Round ${nextNum}: ${roundName}`, 'success');
   commit();
   scrollFeedToBottom();
-}
-
-/** After a reload: restart an unfinished vote timer and reopen an unfinished bounty draft. */
-export function resumeAfterLoad() {
-  if (state.round.phase === PHASE.VOTING) {
-    const res = ensureResolution(state.round.number);
-    const openQuestions = state.round.bets.some((b) => !b.settled && !isPodiumDerivedBet(b));
-    if (openQuestions || !isPodiumComplete(res)) startVoteTimer();
-  }
-  if (state.bountyDraft) setTimeout(renderBountyDraftModal, 150);
 }

@@ -1,28 +1,84 @@
-// Entry point: load state, wire events, first render.
+// Entry point. If the page came from the LAN server (server.js), every device shares one table;
+// otherwise (GitHub Pages, or a plain static server) the game is played on this device alone.
 
 import { initActions } from './actions.js';
-import { resumeAfterLoad } from './game/round.js';
-import { initPresenceTracking } from './game/roster.js';
-import { stageCardForCounterBet, stageCardForNewBet } from './game/wagers.js';
-import { loadInitialState } from './state.js';
+import { expireVotes } from './game/resolution.js';
+import { ensureIdentity, initPresenceTracking, markOnline } from './game/roster.js';
+import { loadDemo } from './game/table.js';
+import { pruneStaging, stageCardForCounterBet, stageCardForNewBet } from './game/wagers.js';
+import { getCurrentPlayer, hasOpenVotes, isVotingTimeUp } from './selectors.js';
+import { loadLocalState } from './state.js';
+import { connectToServer, isServerEmpty, runAction } from './sync.js';
 import { byId, scrollFeedToBottom } from './ui/dom.js';
 import { initDrag, isDragging } from './ui/drag.js';
 import { initCardTilt } from './ui/effects.js';
+import { updateTimerDisplays } from './ui/feed.js';
 import { watchHandBreakpoint } from './ui/hand.js';
-import { openCardInspector } from './ui/modals.js';
-import { commit } from './ui/render.js';
+import { initMemorial } from './ui/memorial.js';
+import { openCardInspector, renderBountyDraftModal } from './ui/modals.js';
+import { renderAll } from './ui/render.js';
 
 function onCardDrop(zone, cardId) {
   if (zone.dataset.dropZone === 'new-wager') stageCardForNewBet(cardId);
   else if (zone.dataset.dropZone === 'counter-bet') stageCardForCounterBet(zone.dataset.betId, cardId);
 }
 
-loadInitialState();
-initActions();
-initDrag(byId('hand-deck-list'), { onDrop: onCardDrop, onTap: openCardInspector });
-initCardTilt({ isDragging });
-initPresenceTracking();
-watchHandBreakpoint();
-resumeAfterLoad();
-commit();
-scrollFeedToBottom(false);
+/* ---------- Another device's move ---------- */
+
+let refreshPending = false;
+
+function refreshAfterRemoteChange() {
+  // Re-rendering mid-drag would pull the card and drop zones out from under the pointer.
+  if (isDragging()) {
+    refreshPending = true;
+    return;
+  }
+  refreshPending = false;
+  pruneStaging();
+  ensureIdentity();
+  renderAll();
+  renderBountyDraftModal();
+}
+
+/* ---------- Round clock: vote countdown, and settling leftover votes when time is up ---------- */
+
+let expiring = false;
+
+function tickRoundClock() {
+  if (refreshPending && !isDragging()) refreshAfterRemoteChange();
+  updateTimerDisplays();
+  if (expiring || !isVotingTimeUp() || !hasOpenVotes()) return;
+  expiring = true;
+  runAction(expireVotes).finally(() => {
+    expiring = false;
+  });
+}
+
+/* ---------- Start ---------- */
+
+async function start() {
+  initActions();
+  initDrag(byId('hand-deck-list'), { onDrop: onCardDrop, onTap: openCardInspector });
+  initCardTilt({ isDragging });
+  watchHandBreakpoint();
+
+  const shared = await connectToServer(refreshAfterRemoteChange);
+  document.body.classList.toggle('shared-table', shared);
+  if (shared) {
+    initMemorial();
+    // The server's very first start gets the demo table; press CLEAR ALL to start for real.
+    if (isServerEmpty()) await runAction(loadDemo);
+    ensureIdentity();
+    if (getCurrentPlayer()) markOnline();
+  } else {
+    loadLocalState();
+  }
+
+  initPresenceTracking();
+  setInterval(tickRoundClock, 1000);
+  renderAll();
+  renderBountyDraftModal();
+  scrollFeedToBottom(false);
+}
+
+start();

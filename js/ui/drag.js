@@ -4,7 +4,7 @@
 import { PHASE } from '../config.js';
 import { isCurseCard } from '../model.js';
 import { getBet, getCard, hasPlayerBet, hasPlayerCountered } from '../selectors.js';
-import { state } from '../state.js';
+import { session, state } from '../state.js';
 import { cardHTML } from './card-view.js';
 
 const DRAG_THRESHOLD_PX = 8;
@@ -29,7 +29,7 @@ export const isDragging = () => drag.active;
 
 function isZoneEligible(zone, card) {
   if (state.round.phase !== PHASE.OPEN) return false;
-  const me = state.currentPlayerId;
+  const me = session.playerId;
   if (zone.dataset.dropZone === 'new-wager') return !isCurseCard(card) && !hasPlayerBet(me);
   if (zone.dataset.dropZone === 'counter-bet') {
     const bet = getBet(zone.dataset.betId);

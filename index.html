@@ -4,16 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Owl's Pass Poker — Earthen Pixel Tabletop</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Crect width='12' height='12' rx='2' fill='%23e3a878'/%3E%3Crect x='2' y='1' width='2' height='2' fill='%238a5a36'/%3E%3Crect x='8' y='1' width='2' height='2' fill='%238a5a36'/%3E%3Crect x='2' y='2' width='8' height='8' fill='%238a5a36'/%3E%3Crect x='3' y='4' width='2' height='2' fill='%23faf5ea'/%3E%3Crect x='7' y='4' width='2' height='2' fill='%23faf5ea'/%3E%3Crect x='4' y='4' width='1' height='1' fill='%232d1f14'/%3E%3Crect x='8' y='4' width='1' height='1' fill='%232d1f14'/%3E%3Crect x='5' y='6' width='2' height='2' fill='%23e6c267'/%3E%3C/svg%3E" />
 
-  <!-- Display font (Space Grotesk) + readable body font (Plus Jakarta Sans) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind Play CDN (pinned); theme tokens live in js/tailwind.config.js -->
-  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <!-- Everything is bundled (vendor/), so the game also works without internet. -->
+  <script src="vendor/tailwindcss-3.4.16.js"></script>
   <script src="js/tailwind.config.js"></script>
 
+  <link rel="stylesheet" href="css/fonts.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/cards.css" />
   <link rel="stylesheet" href="css/table.css" />
@@ -45,23 +42,33 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2 bg-rail border-2 border-ink rounded-xl px-2.5 py-1 shadow-[3px_3px_0_rgba(45,31,20,0.18)]">
-        <div id="signed-in-badge" class="flex items-center gap-1.5 text-xs font-bold text-ink"></div>
-        <button type="button" data-action="open-auth" class="px-btn px-2.5 py-1 rounded-lg bg-paper hover:bg-gold-light font-display text-[10px] text-ink">
-          SIGN IN / REGISTER
+      <!-- Who's playing on this device, with a menu -->
+      <div id="player-menu-wrap" class="relative">
+        <button type="button" id="player-menu-button" data-action="toggle-player-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="player-menu"
+                class="px-btn flex items-center gap-2 bg-rail rounded-xl px-2.5 py-1 text-xs font-bold text-ink">
+          <span id="signed-in-badge" class="flex items-center gap-1.5"></span>
+          <span aria-hidden="true" class="text-xs leading-none text-ink-muted">▾</span>
         </button>
+        <div id="player-menu" role="menu" aria-label="Your player" class="hidden absolute left-1/2 -translate-x-1/2 mt-2 w-56 z-40 rounded-xl bg-paper px-box p-1.5 flex flex-col">
+          <button type="button" role="menuitem" data-action="open-my-album" class="menu-item">My album</button>
+          <button type="button" role="menuitem" data-action="sign-out" data-shared-only class="menu-item">Not you? Sign out</button>
+          <button type="button" role="menuitem" data-action="open-auth" data-test-tool class="menu-item">Switch player</button>
+          <div class="menu-divider" role="separator"></div>
+          <button type="button" role="menuitem" data-action="load-demo" data-test-tool class="menu-item">Load demo table</button>
+          <button type="button" role="menuitem" data-action="open-clear-all" class="menu-item menu-item-danger">Clear the table…</button>
+        </div>
       </div>
 
       <div class="flex items-center gap-1.5">
         <button type="button" data-action="open-ranks" class="lg:hidden px-btn px-2 py-1 rounded-lg bg-gold font-display text-[10px] text-ink">★ RANKS</button>
         <button type="button" data-action="open-bounty" class="lg:hidden px-btn px-2 py-1 rounded-lg bg-clay font-display text-[10px] text-ink">BOUNTY</button>
 
-        <!-- Automatic presence: Online while the tab is in use, Away after 10 minutes out of focus -->
-        <div id="presence-pill" class="presence-pill px-2.5 py-1 rounded-lg border-2 border-ink text-[10px] font-display text-ink flex items-center gap-1.5 select-none"
-             title="Automatic tab presence: Online when tab is active, Away after 10 minutes out of focus">
+        <!-- Online/away: click to step away by hand; also goes away after 10 minutes out of focus -->
+        <button type="button" id="presence-pill" data-action="toggle-away"
+                class="presence-pill px-btn px-2.5 py-1 rounded-lg text-[10px] font-display text-ink flex items-center gap-1.5">
           <span class="presence-dot w-2 h-2 border border-ink"></span>
           <span id="active-label">ONLINE</span>
-        </div>
+        </button>
 
         <button type="button" data-action="open-nominate" class="px-btn px-2.5 py-1 rounded-lg bg-gold hover:bg-gold-dark text-ink font-display text-[10px] flex items-center gap-1.5" title="Nominate a friend for a weekend award or a custom card">
           <svg viewBox="0 0 12 10" class="w-3.5 h-3 pixel-art shrink-0" aria-hidden="true">
@@ -70,8 +77,6 @@
           </svg>
           <span>NOMINATE</span>
         </button>
-        <button type="button" data-action="load-demo" class="px-btn px-2.5 py-1 rounded-lg bg-gold-light hover:bg-gold text-ink font-display text-[10px]" title="Reset to a rich multi-player demo with cursed cards & 2 played rounds">DEMO</button>
-        <button type="button" data-action="open-clear-all" class="px-btn px-2.5 py-1 rounded-lg bg-[#f2d8c4] hover:bg-clay text-[#8a2f15] font-display text-[10px]" title="Clear all players, scores, and events">CLEAR ALL</button>
       </div>
     </div>
   </header>
@@ -99,7 +104,7 @@
             BOUNTY PILE
           </h2>
           <div class="flex items-center gap-1">
-            <button type="button" data-action="fill-bounty" class="px-btn px-1.5 py-0.5 rounded bg-paper hover:bg-gold-light font-display text-[8.5px] text-ink-warm" title="Preview 50 cards in the Bounty Pile">+50</button>
+            <button type="button" data-action="fill-bounty" data-test-tool class="px-btn px-1.5 py-0.5 rounded bg-paper hover:bg-gold-light font-display text-[8.5px] text-ink-warm" title="Preview 50 cards in the Bounty Pile">+50</button>
             <span id="bounty-count-badge" class="font-display text-[9px] px-1.5 py-0.5 rounded bg-clay border border-ink text-ink">0</span>
           </div>
         </div>
@@ -112,6 +117,42 @@
         <div>• <strong>Drag</strong> cards from your right-hand deck into the betting box or an open bet.</div>
         <div>• <strong>Curses (-1 to -3 PT)</strong> attach to 1v1 counter-bets as a hot-potato rider!</div>
       </div>
+
+      <!-- In memoriam: LAN table only; filled from the server's memories/ folder (js/ui/memorial.js) -->
+      <section id="memorial" class="hidden mt-auto rounded-2xl bg-rail/90 px-box-soft p-3" aria-label="In memoriam">
+        <div class="flex items-end gap-3">
+          <canvas id="memorial-photo" width="20" height="25" class="memorial-photo hidden" role="img" aria-label="Portrait"></canvas>
+          <div class="min-w-0 flex-1 pb-0.5">
+            <div class="font-display text-[9px] tracking-wider text-ink-muted">IN MEMORIAM</div>
+            <div id="memorial-name" class="font-display text-sm text-ink"></div>
+            <div id="memorial-line" class="hidden text-[10px] font-semibold text-ink-muted leading-snug"></div>
+          </div>
+          <svg viewBox="0 0 9 16" class="memorial-candle w-6 h-11 pixel-art shrink-0" aria-hidden="true">
+            <defs>
+              <radialGradient id="candle-glow-fill">
+                <stop offset="0%" stop-color="#f4e4b5" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#e6c267" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <circle class="candle-glow" cx="4.5" cy="2.5" r="4.5" fill="url(#candle-glow-fill)" />
+            <g class="candle-flame">
+              <rect x="4" y="0" width="1" height="1" fill="#e3a878" />
+              <rect x="3" y="1" width="3" height="1" fill="#cf7a42" />
+              <rect x="4" y="1" width="1" height="1" fill="#e6c267" />
+              <rect x="3" y="2" width="3" height="2" fill="#e6c267" />
+              <rect x="4" y="2" width="1" height="2" fill="#faf5ea" />
+              <rect x="4" y="4" width="1" height="1" fill="#cf7a42" />
+            </g>
+            <rect x="4" y="5" width="1" height="1" fill="#2d1f14" />
+            <rect x="2" y="6" width="5" height="8" fill="#faf5ea" />
+            <rect x="2" y="6" width="5" height="1" fill="#f4e4b5" />
+            <rect x="2" y="6" width="1" height="8" fill="#e5d7be" />
+            <rect x="5" y="7" width="1" height="2" fill="#f4e4b5" />
+            <rect x="1" y="14" width="7" height="1" fill="#8a5a36" />
+            <rect x="0" y="15" width="9" height="1" fill="#6b5340" />
+          </svg>
+        </div>
+      </section>
     </aside>
 
     <!-- Center: the scrolling event feed -->
@@ -213,7 +254,7 @@
         </div>
         <div class="flex items-center gap-1">
           <button type="button" id="btn-hand-sort" data-action="hand-sort" class="px-btn px-1.5 py-0.5 rounded-md font-display text-[8.5px] bg-paper text-ink-warm" title="Cycle hand sort order">SORT</button>
-          <button type="button" data-action="fill-hand" class="px-btn px-1.5 py-0.5 rounded-md font-display text-[8.5px] bg-gold-light hover:bg-gold text-ink" title="Preview your hand with 50 cards">+50</button>
+          <button type="button" data-action="fill-hand" data-test-tool class="px-btn px-1.5 py-0.5 rounded-md font-display text-[8.5px] bg-gold-light hover:bg-gold text-ink" title="Preview your hand with 50 cards">+50</button>
         </div>
       </div>
 
@@ -357,25 +398,26 @@
     <div class="bg-paper px-box-lg rounded-2xl max-w-md w-full overflow-hidden">
       <div class="p-4 border-b-[3px] border-ink bg-parchment flex items-center justify-between">
         <div>
-          <h3 id="auth-title" class="font-display text-sm font-bold text-ink">PLAYER ROSTER</h3>
-          <p class="text-[11px] font-semibold text-ink-muted">Zero-auth login — your name &amp; hand persist in this browser</p>
+          <h3 id="auth-title" class="font-display text-sm font-bold text-ink">WHO'S PLAYING?</h3>
+          <p class="text-[11px] font-semibold text-ink-muted">Pick your name, or register if you're new. No password needed.</p>
         </div>
-        <button type="button" data-action="close-modal" data-modal="auth-modal" aria-label="Close" class="px-btn px-2 py-0.5 rounded-lg bg-clay font-display text-[10px]">✕</button>
+        <button type="button" id="auth-close" data-action="close-modal" data-modal="auth-modal" aria-label="Close" class="px-btn px-2 py-0.5 rounded-lg bg-clay font-display text-[10px]">✕</button>
       </div>
 
       <div class="p-4 space-y-4 max-h-[75vh] overflow-y-auto">
         <div class="rounded-xl bg-oat border-2 border-ink/40 p-3 space-y-2.5">
           <div class="font-display text-[10px] text-ink-warm">SIGN IN (PICK UP WHERE YOU LEFT OFF)</div>
+          <div>
+            <div class="text-[10px] font-bold text-ink-muted mb-1.5">Tap your name:</div>
+            <div id="auth-roster-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="text-[10px] font-bold text-ink-muted">Or type it:</div>
           <div class="flex gap-2">
             <input id="signin-name-input" type="text" placeholder="Enter your registered name..." aria-label="Registered name"
                    class="flex-1 rounded-xl bg-paper border-2 border-ink px-3 py-1.5 text-xs font-bold text-ink placeholder-ink-ghost focus:outline-none focus:bg-vellum" />
             <button type="button" data-action="submit-sign-in" class="px-btn px-3 py-1.5 rounded-xl bg-sage hover:bg-sage-dark font-display text-[10px]">SIGN IN</button>
           </div>
           <div id="signin-error" class="hidden text-[11px] font-bold text-rust" role="alert"></div>
-          <div>
-            <div class="text-[10px] font-bold text-ink-muted mb-1.5">Registered Players (click to sign in):</div>
-            <div id="auth-roster-list" class="flex flex-wrap gap-1.5"></div>
-          </div>
         </div>
 
         <div class="rounded-xl bg-sage-pale border-2 border-ink shadow-hard-3 p-3 space-y-2.5">
@@ -391,8 +433,8 @@
         </div>
 
         <div class="pt-1 flex items-center justify-between text-[10.5px] text-ink-muted">
-          <span>Saved locally in browser storage</span>
-          <button type="button" data-action="load-demo" class="underline font-bold text-[#8a5a36] hover:text-rust">Load Rich Demo State</button>
+          <span>This device remembers who you are.</span>
+          <button type="button" data-action="load-demo" data-test-tool class="underline font-bold text-[#8a5a36] hover:text-rust">Load Rich Demo State</button>
         </div>
       </div>
     </div>

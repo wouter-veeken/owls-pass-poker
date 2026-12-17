@@ -6,12 +6,11 @@ import { html, raw } from '../core/html.js';
 import { bankMintCard, podiumCard } from '../model.js';
 import {
   countBetVotes, countPodiumVotes, getActivePodiumPositions, getBet, getBountyCards, getCard, getClaimedPodiumPlayerIds,
-  getPlayer, getResolution, getStrictMajority, isPodiumComplete, playerName, sumCardPoints,
+  getPlayer, getResolution, getStrictMajority, isPodiumComplete, isVotingTimeUp, playerName, sumCardPoints,
 } from '../selectors.js';
-import { addCard, emptyPodiumSlots, logEvent, moveCards, pushFeedEvent, state } from '../state.js';
+import { addCard, emptyPodiumSlots, logEvent, moveCards, pushFeedEvent, session, state } from '../state.js';
 import { closeModal, rectOf, scrollFeedToBottom, toast } from '../ui/dom.js';
 import { animateCardFlight } from '../ui/effects.js';
-import { updateTimerDisplays } from '../ui/feed.js';
 import { renderBountyDraftModal } from '../ui/modals.js';
 import { commit } from '../ui/render.js';
 
@@ -37,30 +36,13 @@ const allBetsSettled = () => state.round.bets.every((b) => b.settled);
 
 /* ---------- Vote timer ---------- */
 
-let voteTimerHandle = null;
-
-export function stopVoteTimer() {
-  clearInterval(voteTimerHandle);
-  voteTimerHandle = null;
-}
-
-export function startVoteTimer() {
-  stopVoteTimer();
-  voteTimerHandle = setInterval(tickVoteTimer, 1000);
-}
-
-function tickVoteTimer() {
-  const res = getResolution(state.round.number);
-  if (state.round.phase !== PHASE.VOTING || (allBetsSettled() && isPodiumComplete(res))) {
-    stopVoteTimer();
-    return;
-  }
-  state.round.voteTimer = Math.max(0, state.round.voteTimer - 1);
-  updateTimerDisplays();
-  if (state.round.voteTimer <= 0) {
-    stopVoteTimer();
-    settleByPlurality(res);
-  }
+/**
+ * Called by every device's round clock once voting time is up (see main.js).
+ * Safe to run more than once: only votes that are still open get settled.
+ */
+export function expireVotes() {
+  if (!isVotingTimeUp()) return;
+  settleByPlurality(getResolution(state.round.number));
 }
 
 /** Timer ran out: each open vote goes to its leader, ties void. */
@@ -94,7 +76,7 @@ export function castPodiumVote(roundNum, posKey, candidateId) {
   if (getClaimedPodiumPlayerIds(res).includes(candidateId)) return toast('That player already won another podium spot!', 'warn');
 
   // A voter can back a candidate for only one open podium spot.
-  const voterId = state.currentPlayerId;
+  const voterId = session.playerId;
   getActivePodiumPositions().forEach((pos) => {
     const other = res.podium.slots[pos.key];
     if (pos.key !== posKey && other && !other.settled && other.votes[voterId] === candidateId) delete other.votes[voterId];
@@ -142,7 +124,7 @@ function settlePodiumSlot(roundNum, posKey, winnerId) {
         history: `Awarded to ${winner.name} for ${pos.label} (Round ${roundNum})`,
       });
       slot.mintedCardId = card.id;
-      if (winner.id === state.currentPlayerId) {
+      if (winner.id === session.playerId) {
         animateCardFlight(card, rectOf(`[data-resolution-card="${roundNum}"]`), rectOf('#hand-column'));
       }
       logEvent('gold', html`claimed ${pos.medal} <strong>${pos.label}</strong>! Minted <strong>${card.title} (+${pos.pts} PT)</strong>`, { actorId: winner.id });
@@ -180,7 +162,7 @@ function settlePodiumDerivedBets(roundNum) {
 export function castBetVote(betId, choice) {
   const bet = getBet(betId);
   if (!bet || bet.settled || state.round.phase !== PHASE.VOTING) return;
-  bet.votes[state.currentPlayerId] = choice;
+  bet.votes[session.playerId] = choice;
   const { yes, no } = countBetVotes(bet);
   const majority = getStrictMajority();
   if (yes >= majority) settleBet(betId, YES);
@@ -340,8 +322,8 @@ function checkRoundCompletion() {
 
 function closeCurrentRound() {
   if (state.round.phase === PHASE.CLOSED) return;
-  stopVoteTimer();
   state.round.phase = PHASE.CLOSED;
+  state.round.voteEndsAt = null;
   const { number } = state.round;
   pushFeedEvent({ kind: 'ROUND_END', roundNum: number });
   toast(`Round ${number} closed! Start Round ${number + 1} at the bottom of the feed.`, 'success');

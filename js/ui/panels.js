@@ -6,9 +6,9 @@ import { html } from '../core/html.js';
 import { normalizeVerb, plural, sumPoints } from '../model.js';
 import {
   getBountyCards, getCards, getCurrentPlayer, getPlayerPoints, getRankedPlayers, getReadyStatus, hasPlayerBet,
-  isDuplicateRoundBet,
+  isDuplicateRoundBet, voteSecondsLeft,
 } from '../selectors.js';
-import { state, ui } from '../state.js';
+import { session, state, ui } from '../state.js';
 import { cardHTML, inspectableCard } from './card-view.js';
 import { byId } from './dom.js';
 import { avatar, ptPill } from './fragments.js';
@@ -19,10 +19,18 @@ export function renderHeader() {
   const me = getCurrentPlayer();
   byId('signed-in-badge').innerHTML = me
     ? html`${avatar(me)}<span>${me.name}</span>${ptPill(`${getPlayerPoints(me.id)} PT`, 'text-[9px] px-1.5 py-0.5 hidden sm:inline')}`
-    : html`<span class="text-[11px] font-bold text-rust-deep">No player signed in</span>`;
+    : html`<span class="font-display text-[10px]">SIGN IN</span>`;
 
   const online = Boolean(me?.active);
-  byId('presence-pill').classList.toggle('is-away', !online);
+  const pill = byId('presence-pill');
+  pill.disabled = !me;
+  pill.classList.toggle('is-away', !online);
+  pill.setAttribute('aria-pressed', String(Boolean(me) && !online));
+  pill.title = !me
+    ? 'Sign in first'
+    : online
+      ? 'You’re online. Click to step away: you won’t count toward the ready check or votes.'
+      : 'You’re away. Click when you’re back.';
   byId('active-label').textContent = !me ? 'OFFLINE' : online ? 'ONLINE' : 'AWAY';
 }
 
@@ -37,7 +45,7 @@ function renderLeaderboard() {
         <button type="button" data-action="open-auth" class="underline font-bold text-ink mt-1">Register a player →</button>
       </div>`
     : html`${ranked.map((p, idx) => {
-      const isMe = p.id === state.currentPlayerId;
+      const isMe = p.id === session.playerId;
       return html`
         <button type="button" data-action="open-album" data-player-id="${p.id}"
                 class="w-full px-2.5 py-2 rounded-xl border-2 text-left flex items-center justify-between gap-1.5 transition ${isMe ? 'bg-paper border-ink shadow-hard-3' : 'bg-[#f4ece0] border-sand hover:border-ink hover:bg-paper'}">
@@ -115,12 +123,14 @@ function roundHeaderContent(r) {
   switch (r.phase) {
     case PHASE.OPEN: {
       const { readyCount, needed } = getReadyStatus();
-      const isMeReady = r.readyPlayerIds.includes(state.currentPlayerId);
+      const isMeReady = r.readyPlayerIds.includes(session.playerId);
+      const isAway = getCurrentPlayer()?.active === false;
       return {
         badge: PHASE_BADGE.OPEN,
         subtitle: `Bets open — 1 bet + 1 counter-bet per player (${readyCount}/${needed} ready to lock)`,
         controls: html`
-          <button type="button" data-action="toggle-ready" class="px-btn px-2.5 py-1.5 rounded-xl font-display text-[10px] ${isMeReady ? 'bg-sage' : 'bg-paper'} text-ink">
+          <button type="button" data-action="toggle-ready" ${isAway ? 'disabled' : ''} title="${isAway ? 'You’re away. Set yourself online to ready up.' : ''}"
+                  class="px-btn px-2.5 py-1.5 rounded-xl font-display text-[10px] ${isMeReady ? 'bg-sage' : 'bg-paper'} text-ink">
             ${isMeReady ? '✓ READY' : 'READY UP'} (${readyCount}/${needed})
           </button>
           <button type="button" data-action="lock-round" class="px-btn px-2.5 py-1.5 rounded-xl bg-gold hover:bg-gold-dark font-display text-[10px] text-ink" title="Fast-forward 75% Ready Check">
@@ -136,14 +146,15 @@ function roundHeaderContent(r) {
           <button type="button" data-action="end-match" class="px-btn px-3 py-1.5 rounded-xl bg-clay hover:bg-[#d8945e] font-display text-[10px] text-ink">END MATCH → VOTE</button>`,
       };
     case PHASE.VOTING: {
-      const urgent = r.voteTimer <= VOTE_URGENT_S && r.voteTimer > 0;
+      const secs = voteSecondsLeft();
+      const urgent = secs <= VOTE_URGENT_S && secs > 0;
       return {
         badge: PHASE_BADGE.VOTING,
         subtitle: 'Vote on Podium winners & Yes/No bet questions at the bottom of the feed.',
         controls: html`
           <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl border-[3px] border-ink shadow-hard-3 bg-clay text-ink ${urgent ? 'timer-urgent' : ''}" data-vote-timer-wrap>
             <span class="font-display text-[10px] uppercase tracking-wider opacity-85">VOTE TIMER</span>
-            <span data-vote-timer class="font-display text-lg sm:text-xl leading-none font-bold">${r.voteTimer}s</span>
+            <span data-vote-timer class="font-display text-lg sm:text-xl leading-none font-bold">${secs}s</span>
           </div>`,
       };
     }
@@ -195,7 +206,7 @@ export function populateBetTargets(resetToCurrentPlayer = false) {
   const selH2HA = byId('bet-h2h-a');
   const selB = byId('bet-target-b');
   const hasPlayer = (id) => state.players.some((p) => p.id === id);
-  const prevA = resetToCurrentPlayer ? state.currentPlayerId : selA.value;
+  const prevA = resetToCurrentPlayer ? session.playerId : selA.value;
   const prevB = resetToCurrentPlayer ? '' : selB.value;
 
   const options = html`${state.players.map((p) => html`<option value="${p.id}">${p.name}</option>`)}`;
@@ -203,7 +214,7 @@ export function populateBetTargets(resetToCurrentPlayer = false) {
   selH2HA.innerHTML = options;
   selB.innerHTML = options;
 
-  selA.value = hasPlayer(prevA) ? prevA : state.currentPlayerId;
+  selA.value = hasPlayer(prevA) ? prevA : session.playerId;
   selH2HA.value = selA.value;
   if (hasPlayer(prevB) && prevB !== selA.value) {
     selB.value = prevB;
@@ -228,7 +239,7 @@ const dropPlaceholder = (staged) => staged
 
 /** The betting mat is shown only while the round is open and the current player hasn't bet yet. */
 export function renderWagerMat() {
-  const canBet = state.round.phase === PHASE.OPEN && Boolean(getCurrentPlayer()) && !hasPlayerBet(state.currentPlayerId);
+  const canBet = state.round.phase === PHASE.OPEN && Boolean(getCurrentPlayer()) && !hasPlayerBet(session.playerId);
   byId('new-wager-mat').classList.toggle('hidden', !canBet);
   if (!canBet) return;
 

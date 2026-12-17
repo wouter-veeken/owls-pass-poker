@@ -54,6 +54,7 @@ export const CARD_CATALOG = {
   },
   router_whisperer: {
     title: 'Router Whisperer', points: 2, category: 'IRL', artKey: 'lan_whisperer',
+    trigger: 'Bring the router back to life before anyone notices the lag.',
     lore: '"Unplugged it, plugged it back in, demanded eternal worship."',
   },
   midnight_overlord: {
@@ -81,11 +82,6 @@ export const CARD_CATALOG = {
     title: 'Certified Hater', points: 2, category: 'In-Game', artKey: 'certified_hater',
     trigger: 'Counter-bet a friend and steal their best card.',
     lore: '"I don’t need to win. I just need you to lose."',
-  },
-  absolute_cinema: {
-    title: 'Absolute Cinema', points: 2, category: 'In-Game', artKey: 'absolute_cinema',
-    trigger: 'Deliver a photo-finish ending that makes everyone yell.',
-    lore: '"Scorsese himself couldn’t script this choke."',
   },
   wooden_spoon: {
     title: '0-3 Wooden Spoon', points: 1, category: 'In-Game', artKey: 'wooden_spoon',
@@ -130,12 +126,13 @@ export const STARTER_HAND = ['babi_pangang_spek', 'lukewarm_beer', 'blue_screen_
 // Cycled through when filling a hand or the Bounty Pile with +50 preview cards.
 export const PREVIEW_POOL = [
   'babi_pangang_spek', 'babi_gangbang', 'certified_hater', 'haters_gonna_hate', 'comeback_king',
-  'absolute_cinema', 'master_troll', 'snack_alchemist', 'lan_whisperer', 'wooden_spoon',
+  'master_troll', 'snack_alchemist', 'lan_whisperer', 'wooden_spoon',
   'airfryer_legend', 'blue_shell_magnet', 'router_whisperer', 'called_it_legend', 'midnight_overlord',
   'babi_spek_foil',
 ];
 
 // One-off weekend awards, handed out through the Nominate menu. Each can be awarded once.
+// Keys are stable ids stored in saves; titles can change freely (living_legend is now Absolute Cinema).
 // An award mints a purple/gold holo worth `points`; a `curse` award mints a vote-scaled curse (-1 to -3 PT).
 export const AWARDS = [
   {
@@ -144,7 +141,7 @@ export const AWARDS = [
     lore: '"Carried the team, the vibe and the groceries."',
   },
   {
-    key: 'living_legend', title: 'Living Legend', points: 10, badge: 'GREATEST PLAY', artKey: 'living_legend',
+    key: 'living_legend', title: 'Absolute Cinema', points: 10, badge: 'GREATEST PLAY', artKey: 'absolute_cinema',
     achievement: 'Most legendary in-game moment',
     lore: '"Clip it. Frame it. Retire the jersey."',
   },
@@ -154,9 +151,9 @@ export const AWARDS = [
     lore: '"I’ll sleep when the server goes down."',
   },
   {
-    key: 'pils_king', title: 'Pils King', points: 5, badge: 'MOST BEERS', artKey: 'pils_king',
+    key: 'pils_king', title: 'Prince of Pils', points: 5, badge: 'MOST BEERS', artKey: 'pils_king',
     achievement: 'Downed the most beer',
-    lore: '"Cheers!"',
+    lore: '"Building his castle, one can at a time."',
   },
   {
     key: 'foul_owl', title: 'Foul Owl', points: 5, badge: 'DIRTIEST JOKE', artKey: 'foul_owl',
@@ -172,16 +169,6 @@ export const AWARDS = [
     key: 'kitchen_princess', title: 'Kitchen Princess', points: 5, badge: 'BEST MEAL', artKey: 'kitchen_princess',
     achievement: 'Cooked the best meal of the weekend',
     lore: '"Seconds are mandatory."',
-  },
-  {
-    key: 'grillmeister', title: 'Grillmeister', points: 5, badge: 'PYROMANIAC', artKey: 'leg_grill',
-    achievement: 'Ran the BBQ and only singed one eyebrow',
-    lore: '"It’s not burnt. It’s caramelized."',
-  },
-  {
-    key: 'man_of_the_match', title: 'Man of the Match', points: 3, badge: 'BEST MATCH', artKey: 'man_of_the_match',
-    achievement: 'Best performance in a single match',
-    lore: '"GG. You’re welcome."',
   },
   {
     key: 'stair_master', title: 'Stair Master', points: 3, badge: 'BEER RUNNER', artKey: 'stair_master',

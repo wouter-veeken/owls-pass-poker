@@ -5,7 +5,7 @@ import { getCardArt } from '../data/art.js';
 import { AWARDS, getAward } from '../data/catalog.js';
 import { awardCard, historyOf, makeCard, safeImageUrl } from '../model.js';
 import { isAwardTaken, playerName } from '../selectors.js';
-import { state, ui } from '../state.js';
+import { session, state, ui } from '../state.js';
 import { byId, openModal } from './dom.js';
 import { inspectCard } from './modals.js';
 
@@ -118,7 +118,7 @@ export function selectAward(awardKey) {
   ui.selectedAwardKey = awardKey;
   renderAwardGrid();
 
-  const targetId = selectedTargetId() || state.currentPlayerId;
+  const targetId = selectedTargetId() || session.playerId;
   inspectCard(makeCard(`preview-award-${award.key}`, awardCard(award), {
     owner: targetId,
     history: historyOf(
@@ -166,7 +166,7 @@ export function readNominationForm() {
 
 export function openNominateModal() {
   byId('nom-player-select').innerHTML = html`${state.players
-    .filter((p) => p.id !== state.currentPlayerId)
+    .filter((p) => p.id !== session.playerId)
     .map((p) => html`<option value="${p.id}">${p.name}</option>`)}`;
   ui.selectedAwardKey = null;
   setNomPolarity('PRAISE');

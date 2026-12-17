@@ -10,12 +10,12 @@ import { awardFields, curseCard, holoTrigger, legendaryCard, praiseTrigger, safe
 import {
   cursePointsFor, getActivePlayers, getCard, getNomination, getNominationQuorum, getPlayer, isAwardTaken, playerName,
 } from '../selectors.js';
-import { addCard, logEvent, nextId, pushFeedEvent, state, ui } from '../state.js';
+import { addCard, logEvent, nextId, pushFeedEvent, session, state, ui } from '../state.js';
 import { closeModal, scrollFeedToBottom, toast } from '../ui/dom.js';
 import { commit } from '../ui/render.js';
 
 function addNomination(fields) {
-  const me = state.currentPlayerId;
+  const me = session.playerId;
   const nom = { id: nextId('nom'), nominatorId: me, cosigners: [me], minted: false, mintedCardId: null, ...fields };
   state.nominations.push(nom);
   pushFeedEvent({ kind: 'NOMINATION', nomId: nom.id });
@@ -26,7 +26,7 @@ function addNomination(fields) {
 export function nominateAward(awardKey, targetId) {
   const award = getAward(awardKey);
   if (!award || isAwardTaken(awardKey)) return;
-  if (!targetId || targetId === state.currentPlayerId) return toast('Pick a friend to nominate for this award!', 'warn');
+  if (!targetId || targetId === session.playerId) return toast('Pick a friend to nominate for this award!', 'warn');
 
   addNomination({ targetId, ...awardFields(award) });
   ui.selectedAwardKey = null;
@@ -40,7 +40,7 @@ export function nominateAward(awardKey, targetId) {
 /** form: { targetId, title, lore, imageUrl, isCurse } from the nominate modal. */
 export function submitCustomNomination({ targetId, title, lore, imageUrl, isCurse }) {
   if (!title) return toast('Enter a card title first!', 'warn');
-  if (targetId === state.currentPlayerId) return toast('Nice try — you cannot nominate yourself!', 'warn');
+  if (targetId === session.playerId) return toast('Nice try — you cannot nominate yourself!', 'warn');
   if (imageUrl && !safeImageUrl(imageUrl)) return toast('Image URL must start with http:// or https://', 'warn');
 
   const loreText = lore || (isCurse ? 'Cursed by the table. Pass this hot potato in a 1v1 counter-bet!' : 'Witnessed live at the table.');
@@ -59,7 +59,7 @@ export function submitCustomNomination({ targetId, title, lore, imageUrl, isCurs
 
 export function cosignNomination(nomId) {
   const nom = getNomination(nomId);
-  const me = state.currentPlayerId;
+  const me = session.playerId;
   if (!nom) return;
   if (me === nom.targetId) return toast('Recipients cannot co-sign their own card!', 'warn');
   if (nom.cosigners.includes(me)) return;

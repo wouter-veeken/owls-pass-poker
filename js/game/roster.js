@@ -6,13 +6,16 @@ import { AVATARS, DEFAULT_AVATAR_KEY } from '../data/art.js';
 import { STARTER_HAND } from '../data/catalog.js';
 import { cardFromTemplate, createPlayer, sumPoints } from '../model.js';
 import { findPlayerByName, getCurrentPlayer, getPlayer } from '../selectors.js';
-import { addCard, clearStaging, logEvent, state, ui } from '../state.js';
-import { closeModal, scrollFeedToBottom, toast } from '../ui/dom.js';
-import { commit } from '../ui/render.js';
+import { addCard, clearStaging, logEvent, session, setAwayOnPurpose, setSessionPlayer, state, ui } from '../state.js';
+import { isShared, runAction } from '../sync.js';
+import { openAuthModal } from '../ui/auth-modal.js';
+import { closeModal, isModalOpen, scrollFeedToBottom, toast } from '../ui/dom.js';
+import { commit, renderAll } from '../ui/render.js';
 import { checkAutoLock } from './round.js';
 
 function switchToPlayer(player) {
-  state.currentPlayerId = player.id;
+  setSessionPlayer(player.id);
+  setAwayOnPurpose(false);
   player.active = true;
   clearStaging();
   ui.handFilter = 'ALL';
@@ -66,39 +69,82 @@ export function registerPlayer(rawName, avatarKey) {
   return { player };
 }
 
-/* ---------- Presence: Online while the tab is in use, Away after 10 minutes out of focus ---------- */
+/**
+ * Makes sure this device plays as a player who exists. Single-device play falls back to the first
+ * player; on a shared table the device asks who you are.
+ */
+export function ensureIdentity() {
+  if (getCurrentPlayer()) return;
+  if (!isShared()) {
+    setSessionPlayer(state.players[0]?.id);
+    return;
+  }
+  setSessionPlayer(null);
+  if (!isModalOpen('auth-modal')) openAuthModal();
+}
+
+/** Signs this device out (a shared table then asks who's playing). The player stays at the table. */
+export function signOut() {
+  setSessionPlayer(null);
+  setAwayOnPurpose(false);
+  clearStaging();
+  renderAll();
+  ensureIdentity();
+}
+
+/*
+ * Presence. Away players don't count toward the ready check, vote majorities or co-sign quorums.
+ * You can step away by hand (it sticks until you come back), and a tab that's been out of focus
+ * for 10 minutes goes away automatically.
+ */
 
 let awayTimer = null;
 let blurredAt = null;
 
-function setPresence(active, announce) {
+function setPresence(active, message) {
+  return runAction(() => applyPresence(active, message));
+}
+
+/** This tab just opened, so its player is online (unless they stepped away on purpose). */
+export const markOnline = () => !session.awayOnPurpose && setPresence(true);
+
+/** The online/away button. Run through runAction. */
+export function toggleAway() {
+  const me = getCurrentPlayer();
+  if (!me) return;
+  const goingAway = me.active;
+  setAwayOnPurpose(goingAway);
+  applyPresence(!goingAway, goingAway
+    ? 'You’re away: you don’t count toward the ready check or votes until you’re back.'
+    : `Welcome back, ${me.name}! You’re online again.`);
+}
+
+function applyPresence(active, message) {
   const me = getCurrentPlayer();
   if (!me || me.active === active) return;
   me.active = active;
   if (!active) {
-    // Away players don't count toward the ready check.
     state.round.readyPlayerIds = state.round.readyPlayerIds.filter((id) => id !== me.id);
     checkAutoLock();
   }
   commit();
-  if (announce) {
-    toast(active ? `Welcome back, ${me.name}! Status set to ONLINE.` : `${me.name} marked AWAY after 10 min tab inactivity.`,
-      active ? 'success' : 'neutral');
-  }
+  if (message) toast(message, active ? 'success' : 'neutral');
 }
 
 function onTabActive() {
   clearTimeout(awayTimer);
   awayTimer = null;
   blurredAt = null;
-  setPresence(true, getCurrentPlayer()?.active === false);
+  const me = getCurrentPlayer();
+  if (session.awayOnPurpose || !me || me.active) return;
+  setPresence(true, `Welcome back, ${me.name}! Status set to ONLINE.`);
 }
 
 function onTabInactive() {
   if (blurredAt !== null) return;
   blurredAt = Date.now();
   clearTimeout(awayTimer);
-  awayTimer = setTimeout(() => setPresence(false, true), AWAY_TIMEOUT_MS);
+  awayTimer = setTimeout(() => setPresence(false, `${getCurrentPlayer()?.name} marked AWAY after 10 min out of focus.`), AWAY_TIMEOUT_MS);
 }
 
 export function initPresenceTracking() {
@@ -107,6 +153,6 @@ export function initPresenceTracking() {
   window.addEventListener('blur', onTabInactive);
   // Browsers throttle background timers, so also poll.
   setInterval(() => {
-    if (blurredAt !== null && Date.now() - blurredAt >= AWAY_TIMEOUT_MS) setPresence(false, false);
+    if (blurredAt !== null && Date.now() - blurredAt >= AWAY_TIMEOUT_MS && getCurrentPlayer()?.active) setPresence(false);
   }, PRESENCE_POLL_MS);
 }

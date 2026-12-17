@@ -1,7 +1,7 @@
 // Pure constructors and predicates for game records. No state access, no DOM.
 
 import { CARD_CATALOG } from './data/catalog.js';
-import { BET_TYPES, DEFAULT_H2H_VERB, HOLO_POINTS, OWNER, PHASE, VOTE_DURATION_S } from './config.js';
+import { BET_TYPES, DEFAULT_H2H_VERB, HOLO_POINTS, OWNER, PHASE } from './config.js';
 
 /* ---------- Cards ---------- */
 
@@ -110,7 +110,7 @@ export const createRound = (number = 0, gameName = '', phase = PHASE.CLOSED) => 
   phase,
   readyPlayerIds: [],
   bets: [],
-  voteTimer: VOTE_DURATION_S,
+  voteEndsAt: null, // set when voting starts
 });
 
 export function suggestNextRoundName(lastGameName, nextNum) {

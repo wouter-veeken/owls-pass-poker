@@ -45,6 +45,29 @@
   animation: timerPulse 0.9s ease-in-out infinite;
 }
 
+/* Memorial candle: a gentle flicker and a slow glow */
+@keyframes candleFlicker {
+  0%, 100% { transform: scale(1, 1); }
+  20%      { transform: scale(0.92, 1.07); }
+  45%      { transform: scale(1.05, 0.95); }
+  70%      { transform: scale(0.96, 1.04); }
+}
+
+@keyframes candleGlow {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 0.9; }
+}
+
+.candle-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: candleFlicker 2.6s ease-in-out infinite;
+}
+
+.candle-glow {
+  animation: candleGlow 3.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

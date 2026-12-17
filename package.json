@@ -1,0 +1,12 @@
+{
+  "name": "owls-pass-poker",
+  "private": true,
+  "description": "Owl's Pass Poker: a LAN-party trading card game",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -5,28 +5,28 @@ import { PREVIEW_POOL } from '../data/catalog.js';
 import { buildDemoSnapshot } from '../data/demo.js';
 import { cardFromTemplate } from '../model.js';
 import { getBountyCards, getPlayableHand, getPlayer } from '../selectors.js';
-import { addCard, emptySnapshot, replaceState, resetUi, state, ui } from '../state.js';
+import { addCard, emptySnapshot, replaceState, resetUi, session, state, ui } from '../state.js';
 import { closeModal, scrollFeedToBottom, toast } from '../ui/dom.js';
 import { openBountyViewer } from '../ui/modals.js';
 import { commit } from '../ui/render.js';
-import { stopVoteTimer } from './resolution.js';
+import { ensureIdentity } from './roster.js';
 
 export function loadDemo() {
-  stopVoteTimer();
   replaceState(buildDemoSnapshot());
   resetUi();
   closeModal('auth-modal');
+  ensureIdentity();
   commit();
   scrollFeedToBottom();
   toast('Loaded Rich Demo State (5 players, curses, holos & 2 played rounds)!', 'success');
 }
 
 export function clearAll() {
-  stopVoteTimer();
   // Keep the id counters so ids stay unique across the wipe.
   replaceState({ ...emptySnapshot(), counters: state.counters });
   resetUi();
   ['clear-all-modal', 'player-modal', 'card-inspector-modal', 'bounty-draft-modal'].forEach(closeModal);
+  ensureIdentity();
   commit();
   toast('Cleared all players, scores, cards, and events!', 'warn');
 }
@@ -53,7 +53,7 @@ function addPreviewCard(index, owner) {
 }
 
 export function fillHandPreview() {
-  const me = state.currentPlayerId;
+  const me = session.playerId;
   if (!me) return toast('Sign in or register a player first!', 'warn');
   const handSize = getPlayableHand(me).length;
   const needed = Math.max(0, PREVIEW_FILL_TARGET - handSize);

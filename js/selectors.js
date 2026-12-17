@@ -1,15 +1,16 @@
 // Read-only queries over `state` and `ui`. No mutations, no DOM.
 
+import { now } from './core/clock.js';
 import { OWNER, PHASE, PODIUM_POSITIONS, READY_RATIO } from './config.js';
 import { betSignature, sumPoints } from './model.js';
-import { getCard, state, ui } from './state.js';
+import { getCard, session, state, ui } from './state.js';
 
 export { getCard };
 
 /* ---------- Players ---------- */
 
 export const getPlayer = (id) => state.players.find((p) => p.id === id);
-export const getCurrentPlayer = () => getPlayer(state.currentPlayerId);
+export const getCurrentPlayer = () => getPlayer(session.playerId);
 export const getActivePlayers = () => state.players.filter((p) => p.active);
 export const playerName = (id, fallback = 'Player') => getPlayer(id)?.name ?? fallback;
 export const findPlayerByName = (name) => state.players.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
@@ -67,7 +68,7 @@ export const isCardStaged = (cardId) =>
 
 /** Cards in hand that can still be dragged (staged cards are hidden from the current player's hand). */
 export const getPlayableHand = (playerId) =>
-  state.cards.filter((c) => c.currentOwnerId === playerId && (playerId !== state.currentPlayerId || !isCardStaged(c.id)));
+  state.cards.filter((c) => c.currentOwnerId === playerId && (playerId !== session.playerId || !isCardStaged(c.id)));
 
 /* ---------- Bets ---------- */
 
@@ -83,7 +84,7 @@ export const isDuplicateRoundBet = (candidate) => {
 
 /** Whether the current player may drop cards onto this bet to counter it. */
 export function canCounterBet(bet) {
-  const me = state.currentPlayerId;
+  const me = session.playerId;
   return (
     state.round.phase === PHASE.OPEN &&
     isCurrentRoundBet(bet) &&
@@ -117,6 +118,16 @@ export function countPodiumVotes(slot) {
   });
   return counts;
 }
+
+/** Whole seconds until voting ends (0 when not voting). */
+export const voteSecondsLeft = () =>
+  (state.round.voteEndsAt ? Math.max(0, Math.ceil((state.round.voteEndsAt - now()) / 1000)) : 0);
+
+export const isVotingTimeUp = () => state.round.phase === PHASE.VOTING && Boolean(state.round.voteEndsAt) && now() >= state.round.voteEndsAt;
+
+/** Podium spots or bets in the current round that haven't been settled. */
+export const hasOpenVotes = () =>
+  state.round.bets.some((b) => !b.settled) || !isPodiumComplete(getResolution(state.round.number));
 
 export const getClaimedPodiumPlayerIds = (res) =>
   Object.values(res?.podium?.slots || {})

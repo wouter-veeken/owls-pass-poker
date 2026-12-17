@@ -1,7 +1,7 @@
 // Game rules, timings and enumerations shared across modules.
 
 export const STORAGE_KEY = 'owls_pass_poker_v1';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export const AWAY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes out of focus -> Away
 export const PRESENCE_POLL_MS = 15_000; // fallback check when background timers are throttled

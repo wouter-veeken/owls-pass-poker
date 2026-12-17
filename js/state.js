@@ -1,6 +1,7 @@
 // Application state.
-//   state: the game, persisted to localStorage.
-//   ui:    per-session view state (staging, filters, open selections); never persisted.
+//   state:   the game table. Shared through the LAN server when there is one, otherwise saved in localStorage.
+//   session: who is playing on this device. Saved per device, never shared.
+//   ui:      per-device view state (staging, filters, open selections); never saved.
 
 import { OWNER, PODIUM_POSITIONS, SAVE_VERSION, STORAGE_KEY } from './config.js';
 import { DEFAULT_AVATAR_KEY } from './data/art.js';
@@ -10,7 +11,6 @@ import { createRound } from './model.js';
 export function emptySnapshot() {
   return {
     counters: { card: 1, bet: 1, nom: 1, event: 1 },
-    currentPlayerId: null,
     players: [],
     cards: [],
     round: createRound(),
@@ -25,6 +25,40 @@ export function emptySnapshot() {
 
 export const state = emptySnapshot();
 
+const SESSION_KEY = 'owls_pass_poker_player';
+const AWAY_KEY = 'owls_pass_poker_away';
+
+function readStored(key) {
+  try {
+    return localStorage.getItem(key) || null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Private windows can block storage; the device then forgets this on reload.
+  }
+}
+
+export const session = {
+  playerId: readStored(SESSION_KEY),
+  awayOnPurpose: readStored(AWAY_KEY) === '1', // set yourself away; stays that way until you come back
+};
+
+export function setSessionPlayer(playerId) {
+  session.playerId = playerId ?? null;
+  writeStored(SESSION_KEY, session.playerId ?? '');
+}
+
+export function setAwayOnPurpose(away) {
+  session.awayOnPurpose = away;
+  writeStored(AWAY_KEY, away ? '1' : '');
+}
+
 const initialUi = () => ({
   wagerStagingCardIds: [],
   counterStaging: {}, // betId -> { positiveIds: [], curseId: null }
@@ -36,6 +70,7 @@ const initialUi = () => ({
   selectedAwardKey: null,
   nomPolarity: 'PRAISE',
   registerAvatarKey: DEFAULT_AVATAR_KEY,
+  nextRoundName: null, // what this device typed for the next round's name
 });
 
 export const ui = initialUi();
@@ -51,19 +86,20 @@ export function clearStaging() {
 
 /** Replaces the whole game state in place (other modules hold a reference to `state`). */
 export function replaceState(snapshot) {
-  const { version, ...next } = structuredClone(snapshot);
+  // Saves before v4 stored the signed-in player in the table; that's per device now (see session).
+  const { version, currentPlayerId, ...next } = structuredClone(snapshot);
   Object.keys(state).forEach((key) => delete state[key]);
   Object.assign(state, emptySnapshot(), next);
 }
 
-/** First visit (or unreadable save) starts at the demo table. */
-export function loadInitialState() {
-  replaceState(loadSavedSnapshot() ?? buildDemoSnapshot());
-  if (!state.players.some((p) => p.id === state.currentPlayerId)) {
-    state.currentPlayerId = state.players[0]?.id ?? null;
-  }
+/** Single-device play: load this browser's save; a first visit starts at the demo table as Wouter. */
+export function loadLocalState() {
+  const saved = loadSavedSnapshot();
+  if (!session.playerId) setSessionPlayer(saved?.currentPlayerId ?? 'wouter');
+  replaceState(saved ?? buildDemoSnapshot());
+  if (!state.players.some((p) => p.id === session.playerId)) setSessionPlayer(state.players[0]?.id);
   // This tab is in use, so the signed-in player is online.
-  const current = state.players.find((p) => p.id === state.currentPlayerId);
+  const current = state.players.find((p) => p.id === session.playerId);
   if (current) current.active = true;
 }
 
@@ -147,8 +183,14 @@ function migrateV2(saved) {
   return { ...saved, cards: saved.cards.map(renameAwardKey), nominations: (saved.nominations || []).map(renameAwardKey) };
 }
 
+// v3 counted the vote timer down in the table; v4 stores the moment voting ends, so every device agrees.
+function migrateV3(saved) {
+  const { voteTimer = 0, ...round } = saved.round || {};
+  return { ...saved, round: { ...round, voteEndsAt: round.phase === 'VOTING' ? Date.now() + voteTimer * 1000 : null } };
+}
+
 // Each entry upgrades a save from that version to the next one.
-const MIGRATIONS = { 1: migrateV1, 2: migrateV2 };
+const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3 };
 
 /* ---------- Mutations shared by game modules ---------- */
 

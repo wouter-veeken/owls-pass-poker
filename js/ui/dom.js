@@ -27,7 +27,35 @@ const TOAST_TONES = {
 const TOAST_VISIBLE_MS = 2800;
 const TOAST_FADE_MS = 260;
 
+// While a move is being saved to the LAN server, its feedback (toasts, card flights) is held back
+// and only shown once the server accepts the move, so a retried move doesn't show it twice.
+let heldEffects = null;
+
+export function holdEffects() {
+  heldEffects = [];
+}
+
+export function releaseEffects() {
+  const effects = heldEffects ?? [];
+  heldEffects = null;
+  effects.forEach((show) => show());
+}
+
+export function dropEffects() {
+  heldEffects = null;
+}
+
+/** Runs `show` now, or once the current move has been saved. */
+export function whenSaved(show) {
+  if (heldEffects) heldEffects.push(show);
+  else show();
+}
+
 export function toast(message, tone = 'info') {
+  whenSaved(() => showToast(message, tone));
+}
+
+function showToast(message, tone) {
   const el = document.createElement('div');
   el.className = `animate-toast pointer-events-auto px-3.5 py-2 rounded-xl border-2 border-ink shadow-hard-4 text-xs font-bold text-ink ${TOAST_TONES[tone] ?? TOAST_TONES.info}`;
   el.textContent = message;

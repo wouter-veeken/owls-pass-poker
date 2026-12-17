@@ -47,12 +47,12 @@ export function buildDemoSnapshot() {
     card('d-c6', 'certified_hater', null, { stakedBy: 'dave', timesWagered: 2 }),
     card('d-c7', 'babi_gangbang', 'dave', { timesWagered: 1 }),
     card('d-c8', 'warm_beer_sommelier', 'dave', { history: ['Cursed onto Dave (-1 PT) in Round 1'] }),
-    card('d-c9', 'absolute_cinema', 'johnny', {
+    card('d-c9', 'router_whisperer', 'johnny', {
       origin: 'wouter', timesWagered: 3, history: ['Unlocked by Wouter', 'Stolen by Johnny from Wouter (Round 1)'],
     }),
     card('d-c10', 'wooden_spoon', null, { stakedBy: 'johnny', timesWagered: 2 }),
     podium('d-c11', 1, 'Trackmania: Cup of the Night', 'johnny'),
-    makeCard('d-c12', awardCard(getAward('grillmeister')), {
+    makeCard('d-c12', awardCard(getAward('mister_mom')), {
       owner: 'bram',
       history: historyOf('Crowned One-Off Legendary (5 PT Purple/Gold Holo) for Bram (Round 2)'),
     }),
@@ -92,16 +92,16 @@ export function buildDemoSnapshot() {
 
   const feed = [
     ['19:15', { kind: 'ROUND_START', roundNum: 1, gameName: 'Trackmania: Cup of the Night — Round 1' }],
-    ['19:17', { kind: 'LOG', tone: 'brown', actorId: 'wouter', text: 'placed a <strong>2 PT</strong> bet: <em>"Wouter finishes 1st Place"</em> (staked Absolute Cinema)' }],
+    ['19:17', { kind: 'LOG', tone: 'brown', actorId: 'wouter', text: 'placed a <strong>2 PT</strong> bet: <em>"Wouter finishes 1st Place"</em> (staked Router Whisperer)' }],
     ['19:18', potLog('johnny', 'countered <strong>Wouter</strong> for <strong>2 PT</strong>!', 4)],
     ['19:19', { kind: 'LOG', tone: 'brown', actorId: 'bram', text: 'placed a <strong>2 PT</strong> house bet: <em>"Bram finishes Top 2"</em> (staked Master Troll)' }],
     ['19:20', { kind: 'LOG', tone: 'gold', icon: '🔒', text: '<strong>Round 1 Locked</strong> (4/5 Ready — Match Live!)' }],
     ['19:28', { kind: 'LOG', tone: 'gold', actorId: 'johnny', text: 'claimed 🥇 <strong>1st Place</strong>! Minted <strong>R1 1st Place (+3 PT)</strong>' }],
-    ['19:28', { kind: 'LOG', tone: 'green', actorId: 'johnny', text: 'won 1v1 vs. <strong>Wouter</strong> and stole <strong>Absolute Cinema</strong>! <strong>Johnny earns +2 PT</strong>' }],
+    ['19:28', { kind: 'LOG', tone: 'green', actorId: 'johnny', text: 'won 1v1 vs. <strong>Wouter</strong> and stole <strong>Router Whisperer</strong>! <strong>Johnny earns +2 PT</strong>' }],
     ['19:29', { kind: 'LOG', tone: 'rust', actorId: 'bram', text: 'lost vs. House — <strong>Master Troll (2 PT)</strong> dropped into the <strong>Bounty Pile</strong>' }],
     ['19:30', { kind: 'ROUND_END', roundNum: 1 }],
     ['19:42', { kind: 'ROUND_START', roundNum: 2, gameName: 'Mario Kart 8: LAN Cup — Round 2' }],
-    ['19:44', { kind: 'LOG', tone: 'gold', actorId: 'bram', text: 'was crowned <strong>👑 Grillmeister (5 PT LEGENDARY HOLO)</strong>!' }],
+    ['19:44', { kind: 'LOG', tone: 'gold', actorId: 'bram', text: 'was crowned <strong>👑 Mister Mom (5 PT LEGENDARY HOLO)</strong>!' }],
     ['19:46', { kind: 'LOG', tone: 'gold', actorId: 'wouter', text: 'unlocked <strong>✦ Airfryer Alchemist (5 PT SILVER HOLO)</strong> via unanimous co-sign!' }],
     ['19:48', { kind: 'LOG', tone: 'rust', actorId: 'wouter', text: 'was cursed with <strong>☠ Screen-Peeking Gremlin (-2 PT)</strong>!' }],
     ['19:50', { kind: 'LOG', tone: 'gold', icon: '🔒', text: '<strong>Round 2 Locked</strong> (4/5 Ready — Match Live!)' }],
@@ -116,7 +116,6 @@ export function buildDemoSnapshot() {
 
   return {
     counters: { card: 400, bet: 40, nom: 20, event: 200 },
-    currentPlayerId: 'wouter',
     players: PLAYERS.map((p) => ({ ...p })),
     cards,
     round,

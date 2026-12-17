@@ -1,7 +1,7 @@
 // Card motion: pointer tilt with foil highlight, and card flights between table areas.
 
 import { cardHTML } from './card-view.js';
-import { byId } from './dom.js';
+import { byId, whenSaved } from './dom.js';
 
 const MAX_TILT_Y_DEG = 22;
 const MAX_TILT_X_DEG = 20;
@@ -63,6 +63,10 @@ export function flipCard(scene) {
 
 /** Animates a small copy of `card` from one screen rect to another. */
 export function animateCardFlight(card, fromRect, toRect) {
+  whenSaved(() => flyCard(card, fromRect, toRect));
+}
+
+function flyCard(card, fromRect, toRect) {
   const fxLayer = byId('fx-layer');
   if (!fxLayer || !fromRect || !toRect) return;
 

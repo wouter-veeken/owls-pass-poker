@@ -9,7 +9,8 @@ import {
   cardHolderId, getAllOwnedCards, getBountyCards, getCard, getGhostedCards, getPlayer, getPlayerPoints, getRankedPlayers,
   playerName,
 } from '../selectors.js';
-import { state, ui } from '../state.js';
+import { session, state, ui } from '../state.js';
+import { isShared } from '../sync.js';
 import { cardHTML, inspectableCard } from './card-view.js';
 import { byId, closeModal, openModal } from './dom.js';
 import { flipCard } from './effects.js';
@@ -120,7 +121,7 @@ export function openBountyViewer() {
     </div>
     <div class="flex items-center gap-2">
       ${cards.length < PREVIEW_FILL_TARGET && html`
-        <button type="button" data-action="fill-bounty" data-reopen="true" class="px-btn px-2.5 py-1.5 rounded-xl bg-gold-light hover:bg-gold font-display text-[9.5px] text-ink">+ PREVIEW 50</button>`}
+        <button type="button" data-action="fill-bounty" data-reopen="true" data-test-tool class="px-btn px-2.5 py-1.5 rounded-xl bg-gold-light hover:bg-gold font-display text-[9.5px] text-ink">+ PREVIEW 50</button>`}
       ${closeButton('player-modal', 'Close bounty pile')}
     </div>`;
 
@@ -167,7 +168,8 @@ export function openLeaderboardModal() {
 
 export function renderBountyDraftModal() {
   const draft = state.bountyDraft;
-  if (!draft) {
+  // On a shared table only the winner's device drafts; single-device play shows it to whoever is signed in.
+  if (!draft || (isShared() && draft.winnerId !== session.playerId)) {
     closeModal('bounty-draft-modal');
     return;
   }

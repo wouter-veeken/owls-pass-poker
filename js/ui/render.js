@@ -1,6 +1,7 @@
 // Full-screen render and the commit step (persist + render) used after every state change.
 
 import { saveState } from '../state.js';
+import { isShared, markChanged } from '../sync.js';
 import { renderFeed } from './feed.js';
 import { renderHand } from './hand.js';
 import { populateBetTargets, renderHeader, renderLeftRail, renderRoundHeader, renderWagerMat } from './panels.js';
@@ -15,8 +16,9 @@ export function renderAll({ resetBetTargets = false } = {}) {
   renderHand();
 }
 
-/** Persists the game and re-renders. Call after mutating state. */
+/** Saves the table (to the LAN server via runAction, or to localStorage) and re-renders. Call after changing state. */
 export function commit(options) {
-  saveState();
+  if (isShared()) markChanged();
+  else saveState();
   renderAll(options);
 }

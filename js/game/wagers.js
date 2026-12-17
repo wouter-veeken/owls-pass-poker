@@ -5,18 +5,37 @@ import { PHASE } from '../config.js';
 import { html } from '../core/html.js';
 import { createBet, isCurseCard } from '../model.js';
 import {
-  getBet, getCard, getCounterStage, getPlayer, hasPlayerBet, hasPlayerCountered, isDuplicateRoundBet, playerName,
-  sumCardPoints,
+  canCounterBet, getBet, getCard, getCounterStage, getPlayer, hasPlayerBet, hasPlayerCountered, isDuplicateRoundBet,
+  playerName, sumCardPoints,
 } from '../selectors.js';
-import { logEvent, nextId, pushFeedEvent, stakeCards, state, ui } from '../state.js';
+import { clearStaging, logEvent, nextId, pushFeedEvent, session, stakeCards, state, ui } from '../state.js';
 import { scrollFeedToBottom, toast } from '../ui/dom.js';
 import { commit, renderAll } from '../ui/render.js';
+
+/* ---------- Staging ---------- */
+
+/** After another device's move: drop staged cards that are no longer this player's to stake. */
+export function pruneStaging() {
+  const me = session.playerId;
+  if (state.round.phase !== PHASE.OPEN || !me) {
+    clearStaging();
+    return;
+  }
+  const inHand = (cardId) => getCard(cardId)?.currentOwnerId === me;
+  ui.wagerStagingCardIds = hasPlayerBet(me) ? [] : ui.wagerStagingCardIds.filter(inHand);
+  Object.keys(ui.counterStaging).forEach((betId) => {
+    const bet = getBet(betId);
+    const stage = getCounterStage(betId);
+    if (!bet || !canCounterBet(bet)) delete ui.counterStaging[betId];
+    else ui.counterStaging[betId] = { positiveIds: stage.positiveIds.filter(inHand), curseId: inHand(stage.curseId) ? stage.curseId : null };
+  });
+}
 
 /* ---------- Betting mat ---------- */
 
 export function stageCardForNewBet(cardId) {
   if (state.round.phase !== PHASE.OPEN) return toast('Round is locked — wait for next round!', 'warn');
-  if (hasPlayerBet(state.currentPlayerId)) return toast('You already placed your 1 bet for this round!', 'warn');
+  if (hasPlayerBet(session.playerId)) return toast('You already placed your 1 bet for this round!', 'warn');
   const card = getCard(cardId);
   if (!card) return;
   if (isCurseCard(card)) return toast('Cursed cards can only be attached to 1v1 counter-bets!', 'warn');
@@ -38,7 +57,7 @@ export function clearWagerStaging() {
 
 /** form: { type, targetA, targetB, verb } from the bet controls. */
 export function postStagedBet(form) {
-  const me = state.currentPlayerId;
+  const me = session.playerId;
   if (state.round.phase !== PHASE.OPEN) return toast('Round is already locked!', 'warn');
   if (hasPlayerBet(me)) return toast('You already placed your 1 bet for this round!', 'warn');
   if (ui.wagerStagingCardIds.length === 0) return;
@@ -68,7 +87,7 @@ export function postStagedBet(form) {
 
 export function stageCardForCounterBet(betId, cardId) {
   const bet = getBet(betId);
-  const me = state.currentPlayerId;
+  const me = session.playerId;
   if (!bet || bet.counter || bet.settled || state.round.phase !== PHASE.OPEN) return;
   if (bet.bettorId === me) return toast('You cannot counter your own bet!', 'warn');
   if (hasPlayerCountered(me)) return toast('You already placed your 1 counter-bet for this round!', 'warn');
@@ -112,7 +131,7 @@ export function unstageCounterCard(betId, cardId) {
 export function confirmCounterBet(betId) {
   const bet = getBet(betId);
   const stage = getCounterStage(betId);
-  const me = state.currentPlayerId;
+  const me = session.playerId;
   if (!bet || bet.counter || stage.positiveIds.length === 0) return;
   if (hasPlayerCountered(me)) return toast('You already placed your 1 counter-bet for this round!', 'warn');
   const staged = sumCardPoints(stage.positiveIds);
