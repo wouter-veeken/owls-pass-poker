@@ -35,16 +35,20 @@ const VARIANTS = {
     spine: 'bg-gradient-to-r from-silver-light via-silver to-[#f1f5f9] border-ink text-ink',
   },
   memory: {
-    gem: 'bg-[#d6bf95] text-ink',
+    gem: 'tcg-memory-gem text-ink',
     icon: '✧', tag: '✧ MEMORY', badge: '✧ MEMORY',
-    badgeClass: 'bg-[#4a3220]/90 border-gold-light text-gold-light',
-    spine: 'bg-gradient-to-r from-[#f3e7cf] to-[#e3cfa8] border-ink text-ink',
+    badgeClass: 'bg-[#08142e]/90 border-[#8fffc8] text-[#b8ffd9]',
+    spine: 'bg-gradient-to-r from-[#0f2a3e] to-[#1c1440] border-ink text-[#eafff4]',
   },
   mint:  { scene: 'rarity-mint', gem: 'bg-sage-dark text-ink', spine: 'bg-[#eaf3df] border-ink text-ink' },
   gold:  { scene: 'rarity-3', gem: 'bg-gold text-ink', spine: 'bg-[#fbf0ca] border-ink text-ink' },
   clay:  { scene: 'rarity-2', gem: 'bg-clay text-ink', spine: 'bg-[#fae8d5] border-ink text-ink' },
   plain: { scene: 'rarity-1', gem: 'bg-[#d9c5a7] text-ink', spine: 'bg-[#f8f0df] border-ink text-ink' },
 };
+
+// Memory cards: twinkling sparkles on the front and specks of light drifting up around the card (css/cards.css).
+const MEMORY_SPARKLES = `<div class="tcg-memory-sparkles">${'<span></span>'.repeat(5)}</div>`;
+const MEMORY_MOTES = `<div class="tcg-memory-motes" aria-hidden="true">${'<span></span>'.repeat(6)}</div>`;
 
 function cardLook(card) {
   const cursed = isCurseCard(card);
@@ -54,6 +58,7 @@ function cardLook(card) {
   return {
     cursed,
     foil,
+    memory: finish === 'memory',
     variant: VARIANTS[finish ?? stock],
     sceneClasses: [cursed ? 'is-cursed' : VARIANTS[stock].scene, finish && `is-${finish}`].filter(Boolean).join(' '),
   };
@@ -69,23 +74,26 @@ function cardArtwork(card, cursed) {
 
 export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = true, flipped = false } = {}) {
   const s = SIZES[size] ?? SIZES.md;
-  const { cursed, foil, variant, sceneClasses } = cardLook(card);
+  const { cursed, foil, memory, variant, sceneClasses } = cardLook(card);
   const origin = playerName(card.originallyUnlockedBy, 'Bank');
   const wagered = card.timesWagered || 0;
   const history = card.history || [];
   const setKey = cardSetKey(card);
   const set = SETS[setKey];
   const multiplier = cardMultiplier(card);
-  const textColor = cursed ? 'text-[#f2d4c2]' : 'text-[#3a281a]';
+  const textColor = cursed ? 'text-[#f2d4c2]' : memory ? 'text-[#eafff4]' : 'text-[#3a281a]';
+  // Effect texts don't fit a small front: it points to the back, which (like the big inspector card) has the whole text.
+  const frontEffect = card.effect && (s.detailed ? card.effect : 'Special effect! See the back of the card.');
 
   const front = html`
     <div class="tcg-card-face tcg-card-front ${s.pad}">
       ${cursed && raw('<div class="tcg-curse-cracks"></div>')}
       ${foil && raw('<div class="tcg-holo-stars"></div>')}
+      ${memory && !s.tiny && raw(MEMORY_SPARKLES)}
       <div class="tcg-foil-underlay"></div>
 
       <div class="relative z-[2] flex items-start justify-between gap-0.5 mb-1">
-        <div class="font-display ${s.title} font-bold ${cursed ? 'text-clay-pale' : 'text-ink'} leading-tight min-w-0">${card.title}</div>
+        <div class="font-display ${s.title} font-bold ${cursed ? 'text-clay-pale' : memory ? 'tcg-memory-title' : 'text-ink'} leading-tight min-w-0">${card.title}</div>
         <div class="${s.gem} ${variant.gem} rounded-md ${s.border} border-ink font-display font-bold flex items-center justify-center shrink-0 shadow-hard-1">${card.points}</div>
       </div>
 
@@ -93,6 +101,7 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
         ${cardArtwork(card, cursed)}
         ${!s.tiny && variant.badge && html`
           <span class="absolute top-0.5 left-0.5 px-1 border rounded text-[7.5px] font-display ${variant.badgeClass}">${variant.badge}</span>`}
+        ${memory && !s.tiny && card.effect && html`<span class="tcg-effect-chip">${size === 'sm' ? '✨' : '✨ EFFECT'}</span>`}
         ${multiplier > 1 && html`
           <span class="absolute top-0.5 right-0.5 px-1 rounded border border-ink bg-gold font-display text-[8px] font-bold text-ink shadow-hard-1"
                 title="${set.name}: this card counts ×${multiplier} for its owner">×${multiplier}</span>`}
@@ -103,14 +112,14 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
 
       ${s.tiny
         ? html`
-          <div class="relative z-[2] mt-auto pt-0.5 flex items-center justify-between ${s.footer} font-display ${cursed ? 'text-clay' : 'text-ink'}">
+          <div class="relative z-[2] mt-auto pt-0.5 flex items-center justify-between ${s.footer} font-display ${cursed ? 'text-clay' : memory ? 'text-[#b8ffd9]' : 'text-ink'}">
             <span class="truncate">${variant.tag ?? origin}</span>
           </div>`
         : html`
-          <div class="relative z-[2] mt-1.5 flex-1 rounded-md border p-1.5 flex flex-col justify-between overflow-hidden ${cursed ? 'bg-[#2a1712]/95 border-ember/80' : 'bg-paper/92 border-ink/40'}">
+          <div class="relative z-[2] mt-1.5 flex-1 rounded-md border p-1.5 flex flex-col justify-between overflow-hidden ${cursed ? 'bg-[#2a1712]/95 border-ember/80' : memory ? 'tcg-memory-text' : 'bg-paper/92 border-ink/40'}">
             <div class="min-h-0">
-              ${card.effect && html`<p class="${s.lore} font-bold ${s.detailed ? '' : 'line-clamp-3'} ${textColor}">${card.effect}</p>`}
-              <p class="${s.lore} italic font-medium ${card.effect ? 'line-clamp-1 mt-0.5' : 'line-clamp-3'} ${textColor}">${card.lore || ''}</p>
+              ${frontEffect && html`<p class="${s.lore} font-bold ${s.detailed ? '' : 'line-clamp-3'} ${textColor}">${frontEffect}</p>`}
+              <p class="${s.lore} italic font-medium ${frontEffect ? 'line-clamp-1 mt-0.5' : 'line-clamp-3'} ${memory ? 'text-[#b8ffd9]' : textColor}">${card.lore || ''}</p>
             </div>
             ${s.detailed && html`
               <div class="pt-1.5 mt-1 border-t border-dashed flex items-center justify-between text-[10px] font-semibold ${cursed ? 'border-[#e06338]/35 text-clay' : 'border-ink/25 text-ink-muted'}">
@@ -174,6 +183,7 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
     <div class="tcg-card-scene ${s.scene} ${sceneClasses} ${ghostLabel ? 'ghosted-card' : ''} ${flipped ? 'is-flipped' : ''}"
          data-card-id="${card.id}" data-tilt="${interactive ? 'true' : 'false'}">
       <div class="tcg-card-inner">${front}${back}</div>
+      ${memory && !s.tiny && raw(MEMORY_MOTES)}
     </div>`;
 }
 
@@ -188,7 +198,7 @@ export function cardSpineHTML(card) {
         </div>
         <div class="min-w-0">
           <div class="font-display text-[10px] font-bold truncate leading-tight">${variant.icon ? `${variant.icon} ` : ''}${card.title}</div>
-          <div class="text-[9px] font-semibold truncate ${cursed ? 'text-clay' : 'text-ink-muted'}">${card.category || 'IRL'}</div>
+          <div class="text-[9px] font-semibold truncate ${cursed ? 'text-clay' : card.memory ? 'text-[#b8ffd9]' : 'text-ink-muted'}">${card.category || 'IRL'}</div>
         </div>
       </div>
       <span class="w-6 h-6 rounded-md border-2 border-ink ${variant.gem} font-display text-[10px] font-bold flex items-center justify-center shrink-0 shadow-hard-1">${card.points}</span>
