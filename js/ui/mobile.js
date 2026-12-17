@@ -412,6 +412,7 @@ function slipSheet() {
       <div class="font-display text-[17px] leading-snug">${label}</div>
       <div class="text-[13px] font-bold">Stake: ${total} PT</div>
       <div class="space-y-1">${chosen.map((c) => html`<div class="flex items-center gap-2 text-[12px] font-semibold">${thumb(c)} ${c.title} (${c.points})</div>`)}</div>
+      ${chosen.filter((c) => c.effect).map((c) => html`<div class="text-[12px] font-semibold leading-snug">✨ <strong>${c.title}:</strong> ${c.effect}</div>`)}
     </div>
     <div class="text-[12px] font-semibold text-ink-soft space-y-1">
       <div>✓ <strong>Right:</strong> you keep your cards and take ${total} PT from the Bounty Pile or the bank${exact ? ', plus a 2 PT bonus for the exact place' : ''}.</div>
