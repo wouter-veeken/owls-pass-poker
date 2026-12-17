@@ -138,6 +138,7 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
             <p class="${s.detailed ? 'text-[11px]' : 'text-[9px]'} font-semibold text-ink leading-snug bg-parchment border border-ink/30 rounded p-1.5">
               ${card.trigger || 'Special table achievement.'}
             </p>
+            ${card.awardKey && html`<p class="mt-1 ${s.detailed ? 'text-[10.5px]' : 'text-[9px]'} font-bold text-ink-soft">🗳️ Nominated and voted in by the table.</p>`}
           </div>
           ${card.effect && html`
             <div class="mb-2.5">

@@ -5,7 +5,7 @@
 
 import { OWNER, PODIUM_POSITIONS, SAVE_VERSION, STORAGE_KEY } from './config.js';
 import { DEFAULT_AVATAR_KEY } from './data/art.js';
-import { CARD_CATALOG } from './data/catalog.js';
+import { CARD_CATALOG, getAward } from './data/catalog.js';
 import { buildDemoSnapshot } from './data/demo.js';
 import { createRound } from './model.js';
 
@@ -100,12 +100,12 @@ export function replaceState(snapshot) {
 }
 
 /**
- * Cards copy their text from the catalog when they're made. Tables saved earlier (in this browser or on
- * the server) get the current titles and effect texts; points stay, because some cards change value.
+ * Cards copy their text from the catalog (or their award) when they're made. Tables saved earlier (in this
+ * browser or on the server) get the current titles and texts; points stay, because some cards change value.
  */
 function refreshCatalogText(cards = []) {
   cards.forEach((card) => {
-    const template = CARD_CATALOG[card.templateKey];
+    const template = CARD_CATALOG[card.templateKey] ?? (card.awardKey ? getAward(card.awardKey) : undefined);
     if (!template) return;
     ['title', 'effect', 'lore'].forEach((field) => {
       if (template[field] !== undefined) card[field] = template[field];

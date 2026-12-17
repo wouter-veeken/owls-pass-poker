@@ -10,7 +10,7 @@ const MEMORY_TRIGGER = 'Memory card from the Ghost of Xaverius’s secret deck.'
 export const SETS = {
   legendary_plays: { name: 'Legendary Plays', short: 'Legendary Plays', icon: '🏆' },
   night_shift: { name: 'Night Shift', short: 'Night Shift', icon: '🌙' },
-  are_we_cooked: { name: 'Are we cooked?', short: 'Are we cooked?', icon: '🔥' },
+  are_we_cooked: { name: 'Chopped ’n cooked', short: 'Chopped ’n cooked', icon: '🔥' },
   geeks_r_us: { name: 'Geeks ’r Us', short: 'Geeks ’r Us', icon: '💾' },
   random_access_memories: { name: 'Random Access Memories', short: 'RAM', icon: '📼' },
 };
@@ -224,7 +224,7 @@ export const AWARDS = [
   {
     key: 'stair_master', set: 'night_shift', title: 'Stair Master', points: 3, badge: 'BEER RUNNER', artKey: 'stair_master',
     achievement: 'Fetched the most beer for others',
-    lore: '"Since you’re going downstairs anyway…"',
+    lore: '"You getting up? I’ll have another one, thanks."',
   },
   {
     key: 'tech_support', set: 'geeks_r_us', title: 'Tech Support', points: 3, badge: 'HELPDESK', artKey: 'tech_support',
