@@ -11,7 +11,7 @@ import {
 import { addCard, emptyPodiumSlots, logEvent, moveCards, pushFeedEvent, session, state } from '../state.js';
 import { closeModal, rectOf, scrollFeedToBottom, toast } from '../ui/dom.js';
 import { animateCardFlight } from '../ui/effects.js';
-import { protectLosingStake } from './memory-effects.js';
+import { applyWinEffects, protectLosingStake, sendToBountyAfterUse } from './memory-effects.js';
 import { renderBountyDraftModal } from '../ui/modals.js';
 import { commit } from '../ui/render.js';
 
@@ -248,11 +248,12 @@ function settleCounterBet(bet, result, fromRect) {
 
   if (saved) {
     logEvent('green', html`won the 1v1 vs. <strong>${loser.name}</strong>, but their stake was saved${curseNote}`, { actorId: winner.id });
-    return;
+  } else {
+    const titles = stolen.map((c) => c.title).join(', ');
+    logEvent('green', html`won 1v1 vs. <strong>${loser.name}</strong> and stole <strong>${titles}</strong>! <strong>${winner.name} earns +${stolenPts} PT</strong>${curseNote}`, { actorId: winner.id });
+    toast(`${winner.name} stole ${titles} (+${stolenPts} PT)!`, 'success');
   }
-  const titles = stolen.map((c) => c.title).join(', ');
-  logEvent('green', html`won 1v1 vs. <strong>${loser.name}</strong> and stole <strong>${titles}</strong>! <strong>${winner.name} earns +${stolenPts} PT</strong>${curseNote}`, { actorId: winner.id });
-  toast(`${winner.name} stole ${titles} (+${stolenPts} PT)!`, 'success');
+  sendToBountyAfterUse(applyWinEffects({ winnerId: winner.id, stakeIds: ownIds, loserId: loser.id }));
 }
 
 function forfeitToBounty(bet, fromRect) {
@@ -269,11 +270,15 @@ function forfeitToBounty(bet, fromRect) {
 function payHouseWin(bet) {
   const bettor = getPlayer(bet.bettorId);
   moveCards(bet.stakedCardIds, bettor.id);
+  const afterDraft = applyWinEffects({ winnerId: bettor.id, stakeIds: bet.stakedCardIds });
   if (getBountyCards().some((c) => c.points <= bet.points)) {
-    state.bountyDraft = { winnerId: bettor.id, betLabel: bet.label, totalPts: bet.points, remainingPts: bet.points, draftedTitles: [] };
+    state.bountyDraft = {
+      winnerId: bettor.id, betLabel: bet.label, totalPts: bet.points, remainingPts: bet.points, draftedTitles: [], returnToBounty: afterDraft,
+    };
     renderBountyDraftModal();
     return;
   }
+  sendToBountyAfterUse(afterDraft);
   const minted = mintBankPayout(bettor.id, bet.label, bet.points);
   logEvent('green', html`won vs. House! Bank minted <strong>${minted.title}</strong> — <strong>${bettor.name} earns +${bet.points} PT</strong>`, { actorId: bettor.id });
   toast(`Bank minted "${minted.title}" (+${bet.points} PT) for ${bettor.name}!`, 'success');
@@ -327,6 +332,7 @@ export function finishBountyDraft() {
     actorId: draft.winnerId,
   });
 
+  sendToBountyAfterUse(draft.returnToBounty ?? []);
   state.bountyDraft = null;
   closeModal('bounty-draft-modal');
   checkRoundCompletion();

@@ -85,6 +85,16 @@ export const exactPlaceBonusCard = (betLabel, points, roundNum) => ({
   lore: `"Exactly as predicted in Round ${roundNum}."`,
 });
 
+/** Saturday Run's extra point for a won bet. */
+export const runnersHighCard = (roundNum) => ({
+  title: 'Runner’s High',
+  points: 1,
+  category: 'Bank Mint',
+  artKey: 'bank_mint',
+  trigger: `Won a bet with Saturday Run in the stake (Round ${roundNum}).`,
+  lore: '"Still faster than the rest of you."',
+});
+
 export const bankMintCard = (betLabel, points, roundNum) => ({
   title: `Called It: ${betLabel.split(' ')[0]}`,
   points,

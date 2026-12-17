@@ -3,8 +3,9 @@
 
 import { OWNER } from '../config.js';
 import { html } from '../core/html.js';
-import { getCard, playerName } from '../selectors.js';
-import { logEvent, moveCards, state } from '../state.js';
+import { isCurseCard, runnersHighCard } from '../model.js';
+import { getBountyCards, getCard, getPlayableHand, playerName } from '../selectors.js';
+import { addCard, logEvent, moveCards, state } from '../state.js';
 import { toast } from '../ui/dom.js';
 
 /** The card with this catalog key among these card ids, if any. */
@@ -24,4 +25,46 @@ export function protectLosingStake(stakeIds, ownerId) {
   logEvent('brown', html`got saved by 🧊 <strong>${pond.title}</strong>: the ice held! The whole stake came back, and ${pond.title} melted into the Bounty Pile.`, { actorId: ownerId });
   toast(`🧊 ${pond.title} saved ${playerName(ownerId)}'s stake!`, 'success');
   return true;
+}
+
+const pickRandom = (items) => items[Math.floor(Math.random() * items.length)];
+
+/**
+ * Effects of a won bet. Facing Worlds takes the most valuable card from the Bounty Pile, Saturday Run pays
+ * 1 PT extra, and in a 1v1 (loserId given) Those Damn Dogs take a random card from the loser's hand.
+ * Returns the ids of cards that go to the Bounty Pile once any bounty draft is over (a used Facing Worlds),
+ * so the winner can't draft it straight back.
+ */
+export function applyWinEffects({ winnerId, stakeIds, loserId = null }) {
+  const round = state.round.number;
+  const winner = playerName(winnerId);
+  const afterDraft = [];
+
+  const flag = findByKey(stakeIds, 'facing_worlds');
+  const prize = flag && getBountyCards().filter((c) => !isCurseCard(c)).sort((a, b) => b.points - a.points)[0];
+  if (prize) {
+    moveCards([prize.id], winnerId, `Captured from the Bounty Pile with ${flag.title} (Round ${round})`);
+    afterDraft.push(flag.id);
+    logEvent('green', html`captured the flag 🚩 and took <strong>${prize.title} (${prize.points} PT)</strong> from the Bounty Pile. ${flag.title} returns to base.`, { actorId: winnerId });
+    toast(`🚩 ${winner} captured ${prize.title} from the Bounty Pile!`, 'success');
+  }
+
+  const run = findByKey(stakeIds, 'saturday_run');
+  if (run) {
+    addCard(runnersHighCard(round), { owner: winnerId, history: `Paid by ${run.title} (Round ${round})` });
+    logEvent('green', html`felt the runner’s high 🏃: +1 PT from <strong>${run.title}</strong>.`, { actorId: winnerId });
+    toast(`🏃 ${run.title}: +1 PT for ${winner}!`, 'success');
+  }
+
+  const dogs = loserId && findByKey(stakeIds, 'those_damn_dogs');
+  const loot = dogs && pickRandom(getPlayableHand(loserId).filter((c) => !isCurseCard(c)));
+  if (loot) {
+    const loser = playerName(loserId);
+    moveCards([loot.id], winnerId, `Taken by ${dogs.title} from ${loser} (Round ${round})`);
+    sendToBountyAfterUse([dogs.id]);
+    logEvent('green', html`let 🐕 <strong>${dogs.title}</strong> loose: they ran off with <strong>${loot.title}</strong> from ${loser}’s hand, then into the Bounty Pile. "Dat doet-ie normaal nooit!"`, { actorId: winnerId });
+    toast(`🐕 ${dogs.title} ran off with ${loser}'s ${loot.title}!`, 'success');
+  }
+
+  return afterDraft;
 }
