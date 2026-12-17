@@ -3,3 +3,12 @@
 
 # Personal photos and memories: served by server.js at the LAN, never pushed
 /memories/
+
+# Private design notes and mockups: kept on the developer's computer, never pushed
+/docs/
+/mockups/
+
+# Tooling
+/node_modules/
+/tests/output/
+/.superpowers/

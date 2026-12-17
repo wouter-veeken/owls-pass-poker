@@ -1,6 +1,6 @@
 # Owl's Pass Poker
 
-A browser-based trading card game for a friend group's LAN weekends. There is no build step and no backend yet; game state is saved in the browser's localStorage.
+A browser-based trading card game for a friend group's LAN weekends. There is no build step. Played solo, the game saves in the browser; at the LAN, a small Node.js server keeps one shared table for every device.
 
 ## Run it
 
@@ -19,7 +19,7 @@ The scripts are ES modules, which browsers won't load from `file://`, so opening
 node server.js          # port 8080; use `node server.js 9000` for another port
 ```
 
-The window shows the addresses to open, for example `http://192.168.1.20:8080`. Each device signs in as its own player. The table is saved in `data/state.json` after every move, so restarting the server loses nothing. The very first start sets up the demo table: press CLEAR ALL to start for real.
+The window shows the addresses to open, for example `http://192.168.1.20:8080`. Each device signs in with a name and a 4-digit PIN, and remembers it until you sign out. The table is saved in `data/state.json` after every move, so restarting the server loses nothing. The very first start sets up the demo table: choose "Clear the table…" in the player menu to start for real.
 
 On a shared table, the testing tools (DEMO, the +50 previews and the instant-consensus buttons) are hidden, so no single player can override the group.
 
@@ -76,7 +76,9 @@ css/
   cards.css             Card scene, sizes, rarities, curse/holo/legendary finishes
   table.css             Hand deck, drag and drop, drop zones, hand view modes
   animations.css        Feedback animations (the app is silent by design)
-  mobile.css            Phone view: bottom sheets and pickable card rows
+  mobile.css            Phone view: full-screen sheets and pickable card rows
+  ghost.css             The Ghost of Xaverius's bets in the feed
+  live.css              The "round in progress" panel
 js/
   main.js               Entry point: shared table (LAN server) or solo play
   sync.js               Sends moves to the LAN server and applies other devices' moves
@@ -95,9 +97,21 @@ js/
   game/                 Game rules: wagers, resolution, round lifecycle, nominations, roster, table actions
   ui/                   Rendering: cards, feed, panels, hand, modals, drag and drop, effects, memorial
   ui/mobile.js          Phone view (below 768 px): bets, bet slip, counter-bets and the ballot
+tests/                  Browser checks (npm test)
 memories/               Personal photos and the memorial (git-ignored, LAN only)
 vendor/                 Bundled Tailwind CSS and fonts, with their licenses
 ```
+
+## Tests
+
+The checks drive the game in headless Chrome. Run `npm install` once (it installs `playwright-core`; Google Chrome must be installed, or set `CHROME_PATH`), then:
+
+```sh
+npm test                  # every check, about 8 minutes
+npm test -- ghost sign-in # only the checks named
+```
+
+The runner starts its own servers: one for solo play, and a fresh table server with an empty table for every shared-table check, so tests never touch `data/`. Screenshots go to `tests/output/`.
 
 ## Conventions
 

@@ -4,9 +4,13 @@
   "description": "Owl's Pass Poker: a LAN-party trading card game",
   "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node tests/run-all.mjs"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright-core": "1.49.1"
   }
 }

@@ -1,0 +1,20 @@
+import { launch, out } from './lib/harness.mjs';
+const browser = await launch();
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();
+await page.goto(process.argv[2] || 'http://localhost:8099/'); await page.waitForTimeout(1200);
+await page.evaluate(async () => {
+  const { addCard } = await import('/js/state.js'); const { cardFromTemplate } = await import('/js/model.js');
+  const { openCardInspector } = await import('/js/ui/modals.js');
+  const card = addCard(cardFromTemplate('facing_worlds'), { owner: 'wouter', history: Array.from({ length: 10 }, (_, i) => `Passed around the table, step ${i + 1}`) });
+  openCardInspector(card.id);
+});
+await page.waitForTimeout(400);
+const flipped = () => page.evaluate(() => document.querySelector('#inspector-card-slot .tcg-card-scene').classList.contains('is-flipped'));
+await page.locator('#inspector-card-slot').click(); await page.waitForTimeout(900);
+const a = await flipped();
+await page.locator('#inspector-card-slot .tcg-card-scene').screenshot({ path: out('card-back.png') });
+await page.locator('#inspector-card-slot .tcg-card-back').click(); await page.waitForTimeout(900);
+const b = await flipped();
+console.log(`${a && !b ? 'PASS' : 'FAIL'}  tap flips to the back and tapping the back flips it again (${a}, ${b})`);
+await browser.close();
+process.exit(a && !b ? 0 : 1);
