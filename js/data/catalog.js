@@ -65,7 +65,7 @@ export const CARD_CATALOG = {
   the_keet_years: {
     title: 'De Keet', points: 2, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'the_keet',
     trigger: MEMORY_TRIGGER,
-    effect: 'Use it or lose it: +1 PT at the end of every round it was staked, −1 PT at the end of every round its owner kept it out of the stake (never below 1 PT).',
+    effect: 'Use it or lose it: +1 PT every time it’s staked, −1 PT every round it’s held in hand. Awarded at end of round.',
     lore: '"Before Ulenpas, there was the keet."',
   },
 
