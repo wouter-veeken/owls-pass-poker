@@ -4,10 +4,10 @@
 import { BET_TYPES, HOLO_POINTS, PHASE, VOTE_DURATION_S, VOTE_URGENT_S } from '../config.js';
 import { formatClock } from '../core/clock.js';
 import { html, raw } from '../core/html.js';
-import { getCardArt } from '../data/art.js';
+import { ghostSprite, getCardArt } from '../data/art.js';
 import { safeImageUrl, suggestNextRoundName } from '../model.js';
 import {
-  betSecondsLeft, canCounterBet, countBetVotes, countPodiumVotes, cursePointsFor, getActivePlayers, getActivePodiumPositions,
+  isGhost, getHumanPlayers, betSecondsLeft, canCounterBet, countBetVotes, countPodiumVotes, cursePointsFor, getActivePlayers, getActivePodiumPositions,
   draftSecondsLeft, getBet, getCard, getCards, getClaimedPodiumPlayerIds, getCounterStage, getNomination, getNominationQuorum,
   getPlayer, getResolution, getStrictMajority, isCurrentRoundBet, isInactive, isPodiumComplete, isPodiumDerivedBet, playerName, sumCardPoints, voteSecondsLeft,
 } from '../selectors.js';
@@ -175,12 +175,43 @@ function betStatusPill(bet, isVoting) {
   return ptPill(bet.counter ? `1v1 • ${bet.points + bet.counter.points} PT` : `${bet.points} PT`, 'text-[9.5px] px-2 py-0.5 rounded-md text-ink');
 }
 
+const GHOST_MOTES = raw(`<div class="ghost-motes" aria-hidden="true">${'<span></span>'.repeat(8)}</div>`);
+
+/** The Ghost of Xaverius's bet: rare, so it stands out from everything else in the feed. Anyone can open his card. */
+function ghostBetItem(evt, bet, side, isVoting) {
+  const fresh = freshEventIds.has(evt.id);
+  const stake = getCards(bet.stakedCardIds);
+  const titles = stake.map((c) => `${c.title} (${c.points} PT)`).join(', ');
+  return feedRow(evt, html`
+    <div data-bet-card="${bet.id}" class="ghost-bet flex-1 p-4 ${fresh ? 'ghost-materialize' : ''}">
+      ${GHOST_MOTES}
+      <div class="relative z-[2] flex items-center gap-3">
+        ${ghostSprite(4)}
+        <div class="min-w-0 flex-1">
+          <div class="ghost-kicker">${bet.ghostReveal ? 'A MEMORY SURFACES' : 'THE GHOST RETURNS'}</div>
+          <div class="ghost-name">The Ghost of Xaverius bets:</div>
+        </div>
+        ${betStatusPill(bet, isVoting)}
+      </div>
+      <div class="relative z-[2] ghost-label mt-2">${bet.label}</div>
+      <div class="relative z-[2] mt-3 flex flex-wrap items-center gap-4">
+        ${stake.map((c) => inspectableCard(c, { size: 'md' }))}
+        <div class="flex-1 min-w-[220px] space-y-2 ghost-text">
+          <p>Stakes <strong class="text-white">${titles}</strong>${bet.ghostReveal ? ', seen here for the first time' : ''}.</p>
+          <p>Counter him and win: the card is yours. If he’s wrong and nobody countered, it drops into the Bounty Pile.</p>
+          <div class="ghost-controls">${side}</div>
+        </div>
+      </div>
+    </div>`);
+}
+
 function betItem(evt) {
   const bet = getBet(evt.betId);
   if (!bet) return '';
   const bettor = getPlayer(bet.bettorId);
   const isVoting = isCurrentRoundBet(bet) && state.round.phase === PHASE.VOTING;
   const side = bet.counter ? counterSide(bet) : canCounterBet(bet) ? counterDropZone(bet) : houseSide(bet);
+  if (isGhost(bettor)) return ghostBetItem(evt, bet, side, isVoting);
 
   return feedRow(evt, html`
     <div data-bet-card="${bet.id}"
@@ -226,7 +257,7 @@ function podiumVotingRow(res, pos, slot, isActive) {
   const tallies = countPodiumVotes(slot);
   const myVote = slot.votes?.[session.playerId];
   const claimed = getClaimedPodiumPlayerIds(res);
-  const candidates = state.players.filter((p) => !isInactive(p)).map((p) => {
+  const candidates = getHumanPlayers().filter((p) => !isInactive(p)).map((p) => {
     const taken = claimed.includes(p.id);
     const count = tallies[p.id] || 0;
     const voteData = html`data-round="${res.roundNum}" data-pos="${pos.key}" data-player-id="${p.id}"`;
@@ -504,10 +535,10 @@ function nextRoundPanel() {
   const isClosed = r.phase === PHASE.CLOSED;
   const nextNum = r.number + 1;
   const draftName = ui.nextRoundName ?? (state.nextRoundDraftName || suggestNextRoundName(r.gameName, nextNum));
-  const canStart = isClosed && state.players.length > 0;
+  const canStart = isClosed && getHumanPlayers().length > 0;
   let status;
   if (!isClosed) status = `Name Round ${nextNum} now — Start unlocks once Podium & bets settle above`;
-  else if (state.players.length === 0) status = 'Register at least 1 player to launch Round 1';
+  else if (getHumanPlayers().length === 0) status = 'Register at least 1 player to launch Round 1';
   else if (r.number === 0) status = 'Ready to kick off Round 1!';
   else status = `Round ${r.number} closed — ready to launch Round ${nextNum}!`;
 

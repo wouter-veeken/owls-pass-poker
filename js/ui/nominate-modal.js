@@ -4,7 +4,7 @@ import { html } from '../core/html.js';
 import { getCardArt } from '../data/art.js';
 import { AWARDS, getAward } from '../data/catalog.js';
 import { awardCard, historyOf, makeCard, safeImageUrl } from '../model.js';
-import { isAwardTaken, playerName } from '../selectors.js';
+import { getHumanPlayers, isAwardTaken, playerName } from '../selectors.js';
 import { session, state, ui } from '../state.js';
 import { byId, openModal } from './dom.js';
 import { inspectCard } from './modals.js';
@@ -165,7 +165,7 @@ export function readNominationForm() {
 }
 
 export function openNominateModal() {
-  byId('nom-player-select').innerHTML = html`${state.players
+  byId('nom-player-select').innerHTML = html`${getHumanPlayers()
     .filter((p) => p.id !== session.playerId)
     .map((p) => html`<option value="${p.id}">${p.name}</option>`)}`;
   ui.selectedAwardKey = null;

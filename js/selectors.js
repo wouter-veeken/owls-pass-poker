@@ -1,7 +1,7 @@
 // Read-only queries over `state` and `ui`. No mutations, no DOM.
 
 import { now } from './core/clock.js';
-import { INACTIVE_AFTER_ROUNDS, OWNER, PHASE, PODIUM_POSITIONS, READY_RATIO } from './config.js';
+import { GHOST_ID, INACTIVE_AFTER_ROUNDS, OWNER, PHASE, PODIUM_POSITIONS, READY_RATIO } from './config.js';
 import { AWARDS, CARD_CATALOG, SETS, setMembers } from './data/catalog.js';
 import { betSignature, cardIdentity, setMultiplier, sumPoints } from './model.js';
 import { getCard, session, state, ui } from './state.js';
@@ -13,6 +13,12 @@ export { getCard };
 
 export const getPlayer = (id) => state.players.find((p) => p.id === id);
 export const getCurrentPlayer = () => getPlayer(session.playerId);
+/** The Ghost of Xaverius is on the leaderboard and bets, but isn't a player in any other way. */
+export const isGhost = (player) => player?.id === GHOST_ID;
+
+/** Everyone who actually plays: the ones who vote, ready up, get podium places, nominations and round cards. */
+export const getHumanPlayers = () => state.players.filter((p) => !isGhost(p));
+
 /** Finished rounds since the player's last action (bet, vote, ready-up, ...). */
 const roundsWithoutAction = (player) => {
   const finished = state.round.phase === PHASE.CLOSED ? state.round.number : state.round.number - 1;
@@ -25,10 +31,10 @@ const roundsWithoutAction = (player) => {
  * Single-device play only counts stepping away: one device plays everyone there.
  */
 export const isInactive = (player) =>
-  Boolean(player && (player.awayByChoice || (isShared() && roundsWithoutAction(player) >= INACTIVE_AFTER_ROUNDS)));
+  Boolean(player && !isGhost(player) && (player.awayByChoice || (isShared() && roundsWithoutAction(player) >= INACTIVE_AFTER_ROUNDS)));
 
 /** Online and not inactive: these players count toward the ready check, vote majorities and quorums. */
-export const getActivePlayers = () => state.players.filter((p) => p.active && !isInactive(p));
+export const getActivePlayers = () => getHumanPlayers().filter((p) => p.active && !isInactive(p));
 export const playerName = (id, fallback = 'Player') => getPlayer(id)?.name ?? fallback;
 export const findPlayerByName = (name) => state.players.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
 
@@ -160,7 +166,7 @@ export function countBetVotes(bet) {
 
 export const getResolution = (roundNum) => state.roundResolutions[roundNum];
 
-export const getActivePodiumPositions = () => PODIUM_POSITIONS.slice(0, Math.min(3, state.players.length));
+export const getActivePodiumPositions = () => PODIUM_POSITIONS.slice(0, Math.min(3, getHumanPlayers().length));
 
 export const isPodiumComplete = (res) =>
   !res?.podium?.slots || getActivePodiumPositions().every((pos) => res.podium.slots[pos.key]?.settled);

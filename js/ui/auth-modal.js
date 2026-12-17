@@ -2,7 +2,7 @@
 
 import { html } from '../core/html.js';
 import { AVATARS } from '../data/art.js';
-import { getCurrentPlayer, getPlayerPoints } from '../selectors.js';
+import { getHumanPlayers, getCurrentPlayer, getPlayerPoints } from '../selectors.js';
 import { session, state, ui } from '../state.js';
 import { isShared } from '../sync.js';
 import { byId, openModal } from './dom.js';
@@ -29,9 +29,9 @@ export const mustPickPlayer = () => isShared() && !getCurrentPlayer();
 export function renderAuthModal() {
   byId('auth-close').classList.toggle('hidden', mustPickPlayer());
 
-  byId('auth-roster-list').innerHTML = state.players.length === 0
+  byId('auth-roster-list').innerHTML = getHumanPlayers().length === 0
     ? html`<span class="text-[11px] font-semibold text-ink-muted italic">No players registered yet.</span>`
-    : html`${state.players.map((p) => html`
+    : html`${getHumanPlayers().map((p) => html`
       <button type="button" data-action="sign-in" data-player-id="${p.id}"
               class="px-btn px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 text-ink ${p.id === session.playerId ? 'bg-sage' : 'bg-paper'}">
         ${avatar(p)}

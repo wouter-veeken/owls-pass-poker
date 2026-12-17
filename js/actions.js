@@ -18,7 +18,7 @@ import {
 import { PHASE } from './config.js';
 import { session, state, ui } from './state.js';
 import { runAction } from './sync.js';
-import { getCurrentPlayer, isInactive } from './selectors.js';
+import { getHumanPlayers, getCurrentPlayer, isInactive } from './selectors.js';
 import { hideAuthErrors, mustPickPlayer, openAuthModal, renderAuthModal, showAuthError } from './ui/auth-modal.js';
 import { byId, closeModal, closeTopModal, isModalOpen, openModal, toast } from './ui/dom.js';
 import {
@@ -45,7 +45,7 @@ function togglePlayerMenu() {
 }
 
 function openNominate() {
-  if (!session.playerId || state.players.length < 2) return toast('Register at least 2 players to nominate a friend!', 'warn');
+  if (!session.playerId || getHumanPlayers().length < 2) return toast('Register at least 2 players to nominate a friend!', 'warn');
   openNominateModal();
 }
 

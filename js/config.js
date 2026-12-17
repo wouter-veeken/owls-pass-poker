@@ -4,6 +4,16 @@ export const STORAGE_KEY = 'owls_pass_poker_v1';
 export const SAVE_VERSION = 5;
 
 export const AWAY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes out of focus -> away (out of the ready check)
+// The Ghost of Xaverius: joins in round 4 and bets every third round from then on (js/game/ghost.js).
+export const GHOST_ID = 'ghost-xaverius';
+export const GHOST_NAME = 'Ghost of Xaverius';
+export const GHOST_FIRST_ROUND = 4;
+export const GHOST_EVERY_ROUNDS = 3;
+export const GHOST_VERBS = [
+  'spanks', 'saves', 'embarrasses', 'closely trails', 'haunts', 'outlasts', 'humbles', 'carries', 'betrays', 'ambushes',
+  'steamrolls', 'teabags', 'revives', 'outsmarts', 'snipes', 'trash-talks', 'spawn-camps', 'sneaks past', 'rage-quits before',
+  'photo-finishes with',
+];
 export const INACTIVE_AFTER_ROUNDS = 2; // shared table: this many rounds in a row without any action -> inactive
 export const PRESENCE_POLL_MS = 15_000; // fallback check when background timers are throttled
 export const VOTE_DURATION_S = 60;

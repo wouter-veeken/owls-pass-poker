@@ -6,7 +6,7 @@ import { formatClock } from '../core/clock.js';
 import { html } from '../core/html.js';
 import { plural, sumPoints } from '../model.js';
 import {
-  betSecondsLeft, getBountyCards, getCards, getCurrentPlayer, getPlayerPoints, getRankedPlayers, getReadyStatus, hasPlayerBet,
+  getHumanPlayers, betSecondsLeft, getBountyCards, getCards, getCurrentPlayer, getPlayerPoints, getRankedPlayers, getReadyStatus, hasPlayerBet,
   isDuplicateRoundBet, voteSecondsLeft,
 } from '../selectors.js';
 import { session, state, ui } from '../state.js';
@@ -108,7 +108,7 @@ const statusTag = (text, bg) => html`
   <span class="font-display text-[9.5px] px-2.5 py-1 rounded-lg ${bg} border-2 border-ink text-ink">${text}</span>`;
 
 function roundHeaderContent(r) {
-  const hasPlayers = state.players.length > 0;
+  const hasPlayers = getHumanPlayers().length > 0;
   if (r.number === 0 && r.phase === PHASE.CLOSED) {
     return {
       badge: PHASE_BADGE.FRESH,
@@ -219,11 +219,11 @@ export function populateBetTargets(resetToCurrentPlayer = false) {
   const selA = byId('bet-target-a');
   const selH2HA = byId('bet-h2h-a');
   const selB = byId('bet-target-b');
-  const hasPlayer = (id) => state.players.some((p) => p.id === id);
+  const hasPlayer = (id) => getHumanPlayers().some((p) => p.id === id);
   const prevA = resetToCurrentPlayer ? session.playerId : selA.value;
   const prevB = resetToCurrentPlayer ? '' : selB.value;
 
-  const options = html`${state.players.map((p) => html`<option value="${p.id}">${p.name}</option>`)}`;
+  const options = html`${getHumanPlayers().map((p) => html`<option value="${p.id}">${p.name}</option>`)}`;
   selA.innerHTML = options;
   selH2HA.innerHTML = options;
   selB.innerHTML = options;
@@ -237,7 +237,7 @@ export function populateBetTargets(resetToCurrentPlayer = false) {
   if (hasPlayer(prevB) && prevB !== selA.value) {
     selB.value = prevB;
   } else {
-    const other = state.players.find((p) => p.id !== selA.value);
+    const other = getHumanPlayers().find((p) => p.id !== selA.value);
     if (other) selB.value = other.id;
   }
   syncBetTypeFields();

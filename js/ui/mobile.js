@@ -5,15 +5,16 @@
 import { BET_TYPES, H2H_VERBS, MIN_EXACT_PLACE, PHASE, VOTE_URGENT_S, ordinal } from '../config.js';
 import { formatClock } from '../core/clock.js';
 import { html, raw } from '../core/html.js';
-import { getCardArt } from '../data/art.js';
+import { ghostSprite, getCardArt } from '../data/art.js';
 import { isCurseCard, suggestNextRoundName } from '../model.js';
 import {
-  betSecondsLeft, canCounterBet, countBetVotes, countPodiumVotes, getActivePodiumPositions, getBet, getBountyCards, getCard,
+  isGhost, getHumanPlayers, betSecondsLeft, canCounterBet, countBetVotes, countPodiumVotes, getActivePodiumPositions, getBet, getBountyCards, getCard,
   getClaimedPodiumPlayerIds, getCurrentPlayer, getMyBet, getNomination, getNominationQuorum, getPlayableHand, getPlayer,
   getPlayerPoints, getRankedPlayers, getReadyStatus, getResolution, hasPlayerBet, hasPlayerCountered, isDuplicateRoundBet,
   isInactive, isPodiumDerivedBet, playerName, voteSecondsLeft,
 } from '../selectors.js';
 import { session, state, ui } from '../state.js';
+import { inspectableCard } from './card-view.js';
 import { byId } from './dom.js';
 import { avatar, OUTCOME_CLASS, OUTCOME_LABEL } from './fragments.js';
 
@@ -77,7 +78,7 @@ function roundAction() {
   }
   if (r.phase === PHASE.LOCKED) return html`<div class="mt-2.5">${bigButton('MATCH OVER? END MATCH → VOTE', 'end-match', 'bg-clay')}</div>`;
   if (r.phase === PHASE.VOTING) return html`<p class="mt-2 text-[11px] font-bold text-ink-soft">Vote before time runs out. The most votes wins.</p>`;
-  if (state.players.length === 0) return html`<div class="mt-2.5">${bigButton('+ REGISTER A PLAYER', 'open-auth', 'bg-sage')}</div>`;
+  if (getHumanPlayers().length === 0) return html`<div class="mt-2.5">${bigButton('+ REGISTER A PLAYER', 'open-auth', 'bg-sage')}</div>`;
   const nextNum = r.number + 1;
   const name = ui.nextRoundName ?? (state.nextRoundDraftName || suggestNextRoundName(r.gameName, nextNum));
   return html`
@@ -118,7 +119,49 @@ const stakeChips = (cardIds) => html`
     </button>`)}
   </div>`;
 
+const GHOST_MOTES = raw(`<div class="ghost-motes" aria-hidden="true">${'<span></span>'.repeat(8)}</div>`);
+const animatedGhostBets = new Set(); // each ghost bet materializes once per device
+
+/** The Ghost of Xaverius's bet on the phone. Anyone can tap his card to see it in full. */
+function ghostBetCard(bet) {
+  const stake = bet.stakedCardIds.map(getCard).filter(Boolean);
+  const titles = stake.map((c) => `${c.title} (${c.points} PT)`).join(', ');
+  const enter = animatedGhostBets.has(bet.id) ? '' : 'ghost-materialize';
+  animatedGhostBets.add(bet.id);
+  let footer;
+  if (bet.settled) {
+    footer = html`<span class="font-display text-[11px] px-2 py-0.5 rounded-md border-2 border-ink ${OUTCOME_CLASS[bet.outcome] ?? ''}">${OUTCOME_LABEL[bet.outcome] ?? bet.outcome}</span>`;
+  } else if (bet.counter) {
+    const challenger = getPlayer(bet.counter.challengerId);
+    footer = html`<div class="ghost-text flex items-center gap-1.5">⚔ 1v1 with ${bigAvatar(challenger, 'w-4 h-4')} ${challenger?.name} · pot ${bet.points + bet.counter.points} PT</div>`;
+  } else if (canCounterBet(bet)) {
+    footer = html`<button type="button" data-action="m-counter" data-bet-id="${bet.id}" class="ghost-btn w-full">⚔ COUNTER THE GHOST · ${bet.points} PT</button>`;
+  } else {
+    footer = html`<div class="ghost-text">Nobody countered him.</div>`;
+  }
+  return html`
+    <div class="ghost-bet p-3 ${enter}">
+      ${GHOST_MOTES}
+      <div class="relative z-[2] flex items-center gap-2.5">
+        ${ghostSprite(3)}
+        <div class="min-w-0">
+          <div class="ghost-kicker">${bet.ghostReveal ? 'A MEMORY SURFACES' : 'THE GHOST RETURNS'}</div>
+          <div class="ghost-name text-[14px]">The Ghost of Xaverius bets:</div>
+        </div>
+      </div>
+      <div class="relative z-[2] mt-2 flex items-center gap-3">
+        ${stake.map((c) => inspectableCard(c, { size: 'sm' }, ''))}
+        <div class="min-w-0">
+          <div class="ghost-label text-[17px]">${bet.label}</div>
+          <div class="ghost-text mt-1">Stakes ${titles}. Win the 1v1 and it’s yours.</div>
+        </div>
+      </div>
+      <div class="relative z-[2] mt-3">${footer}</div>
+    </div>`;
+}
+
 function betCard(bet) {
+  if (isGhost(getPlayer(bet.bettorId))) return ghostBetCard(bet);
   const mine = bet.bettorId === session.playerId;
   const bettor = getPlayer(bet.bettorId);
   let footer;
@@ -210,7 +253,7 @@ function ballot() {
     return html`
       <div class="rounded-2xl border-2 border-ink bg-paper shadow-hard-2 p-3">${header}
         <div class="flex flex-wrap gap-1.5">
-          ${state.players.filter((p) => !isInactive(p)).map((p) => {
+          ${getHumanPlayers().filter((p) => !isInactive(p)).map((p) => {
             const taken = claimed.includes(p.id);
             const count = tallies[p.id] || 0;
             return html`
@@ -256,7 +299,7 @@ function mainView() {
     content = ballot();
   } else if (r.number === 0) {
     content = html`<div class="rounded-2xl border-2 border-dashed border-sand bg-oat p-5 text-center text-[13px] font-semibold text-ink-muted">
-      ${state.players.length ? 'Name the first round above and start it when everyone’s ready.' : 'Register your crew to get started.'}</div>`;
+      ${getHumanPlayers().length ? 'Name the first round above and start it when everyone’s ready.' : 'Register your crew to get started.'}</div>`;
   } else {
     const myBet = getMyBet();
     const others = r.bets.filter((b) => b.bettorId !== session.playerId);
@@ -367,7 +410,7 @@ function slipSheet() {
   const s = ui.slip;
   const heading = (t) => html`<div class="font-display text-[11px] text-ink-muted pt-1">${t}</div>`;
   const option = (field, value, text) => html`<button type="button" data-action="m-slip-set" data-field="${field}" data-value="${value}" class="px-btn py-2.5 rounded-xl font-display text-[12px] ${s[field] === value ? 'bg-sage' : 'bg-paper'}">${text}</button>`;
-  const players = (field, excluded) => html`<div class="flex flex-wrap gap-1.5">${state.players.map((p) => html`
+  const players = (field, excluded) => html`<div class="flex flex-wrap gap-1.5">${getHumanPlayers().map((p) => html`
     <button type="button" data-action="m-slip-set" data-field="${field}" data-value="${p.id}" ${p.id === excluded ? 'disabled' : ''}
             class="px-btn px-2.5 py-2 rounded-xl text-[13px] font-bold flex items-center gap-1.5 ${s[field] === p.id ? 'bg-sage' : 'bg-paper'}">${bigAvatar(p)} ${p.name}</button>`)}</div>`;
   const label = slipLabel(s);
@@ -516,7 +559,7 @@ export function closeMobileSheet() {
 
 export function openSlip() {
   const me = session.playerId;
-  const other = state.players.find((p) => p.id !== me)?.id ?? me;
+  const other = getHumanPlayers().find((p) => p.id !== me)?.id ?? me;
   ui.slip = { step: 1, kind: 'FINISH', who: me, finish: 'WINNER', place: 3, a: me, verb: H2H_VERBS[0], customVerb: '', b: other, cards: [] };
   openMobileSheet('slip');
 }

@@ -1,10 +1,10 @@
 // End-of-round resolution: the vote timer, podium votes, Yes/No bet votes, bet settlement
 // (1v1 steals, curse hot potatoes, Bounty Pile forfeits and bank payouts) and closing the round.
 
-import { DRAFT_DURATION_S, EXACT_PLACE_BONUS, OUTCOME, OWNER, PHASE, PODIUM_POSITIONS, PRESCIENT_AFTER } from '../config.js';
+import { DRAFT_DURATION_S, EXACT_PLACE_BONUS, GHOST_ID, OUTCOME, OWNER, PHASE, PODIUM_POSITIONS, PRESCIENT_AFTER } from '../config.js';
 import { now } from '../core/clock.js';
 import { html, raw } from '../core/html.js';
-import { bankMintCard, cardFromTemplate, exactPlaceBonusCard, podiumCard } from '../model.js';
+import { bankMintCard, cardFromTemplate, exactPlaceBonusCard, isCurseCard, podiumCard } from '../model.js';
 import {
   countBetVotes, countPodiumVotes, getActivePodiumPositions, getBet, getBountyCards, getCard, getClaimedPodiumPlayerIds,
   getPlayer, getResolution, getStrictMajority, isDraftTimeUp, isInactive, isPodiumComplete, isPodiumDerivedBet, isVotingTimeUp, playerName, sumCardPoints,
@@ -326,13 +326,10 @@ export function finishBountyDraft() {
   state.bountyDraft = null;
   closeDraft(draft);
   // Next winner in line. If nothing in the Bounty Pile fits their winnings, the bank pays them right away.
-  while (state.bountyDraftQueue.length > 0) {
+  while (state.bountyDraftQueue.length > 0 && !state.bountyDraft) {
     const next = state.bountyDraftQueue.shift();
-    if (getBountyCards().some((c) => c.points <= next.remainingPts)) {
-      openDraft(next);
-      break;
-    }
-    closeDraft(next);
+    if (getBountyCards().some((c) => c.points <= next.remainingPts)) openDraft(next);
+    else closeDraft(next);
   }
   renderBountyDraftModal();
   checkRoundCompletion();
@@ -340,9 +337,25 @@ export function finishBountyDraft() {
   scrollFeedToBottom();
 }
 
-/** Opens a winner's draft. A winner who doesn't finish in time gets the rest from the bank (see expireDraft). */
+/**
+ * Opens a winner's draft. A winner who doesn't finish in time gets the rest from the bank (see expireDraft).
+ * The ghost has no device to draft on, so he drafts right away.
+ */
 function openDraft(draft) {
-  state.bountyDraft = { ...draft, endsAt: now() + DRAFT_DURATION_S * 1000 };
+  if (draft.winnerId === GHOST_ID) ghostDraft(draft);
+  else state.bountyDraft = { ...draft, endsAt: now() + DRAFT_DURATION_S * 1000 };
+}
+
+/** The ghost's draft: the most valuable cards that fit his winnings, then the bank pays the rest. */
+function ghostDraft(draft) {
+  for (;;) {
+    const card = getBountyCards().filter((c) => !isCurseCard(c) && c.points <= draft.remainingPts).sort((a, b) => b.points - a.points)[0];
+    if (!card) break;
+    moveCards([card.id], draft.winnerId, `Drafted from Bounty Pile by ${playerName(draft.winnerId)} (Round ${state.round.number})`);
+    draft.remainingPts -= card.points;
+    draft.draftedTitles.push(`${card.title} (${card.points} PT)`);
+  }
+  closeDraft(draft);
 }
 
 /** The round clock: a draft whose time is up ends as if its winner pressed finish, so the round can close. */

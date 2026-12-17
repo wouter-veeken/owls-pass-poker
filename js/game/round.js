@@ -5,11 +5,12 @@ import { now } from '../core/clock.js';
 import { html, raw } from '../core/html.js';
 import { ROUND_CARD_DECK } from '../data/catalog.js';
 import { cardFromTemplate, createRound, suggestNextRoundName } from '../model.js';
-import { getCurrentPlayer, getReadyStatus, isBettingTimeUp, isInactive } from '../selectors.js';
+import { getHumanPlayers, getCurrentPlayer, getReadyStatus, isBettingTimeUp, isInactive } from '../selectors.js';
 import { addCard, clearStaging, logEvent, pushFeedEvent, session, state, ui } from '../state.js';
 import { openAuthModal } from '../ui/auth-modal.js';
 import { scrollFeedToBottom, toast } from '../ui/dom.js';
 import { commit } from '../ui/render.js';
+import { ghostRoundStart } from './ghost.js';
 import { ensureResolution } from './resolution.js';
 
 /** Betting closes BET_DURATION_S after the round's first bet or ready-up. */
@@ -68,7 +69,7 @@ export function startVoting() {
 export function startNewRound(name = state.nextRoundDraftName) {
   const { number, gameName } = state.round;
   if (state.round.phase !== PHASE.CLOSED) return toast(`Close Round ${number} first before starting a new round!`, 'warn');
-  if (state.players.length === 0) {
+  if (getHumanPlayers().length === 0) {
     toast('Register at least one player before starting a round!', 'warn');
     openAuthModal();
     return;
@@ -84,6 +85,7 @@ export function startNewRound(name = state.nextRoundDraftName) {
 
   pushFeedEvent({ kind: 'ROUND_START', roundNum: nextNum, gameName: roundName });
   dealRoundCards();
+  ghostRoundStart();
   toast(`Started Round ${nextNum}: ${roundName}`, 'success');
   commit();
   scrollFeedToBottom();
@@ -95,7 +97,7 @@ export function startNewRound(name = state.nextRoundDraftName) {
  */
 function dealRoundCards() {
   const round = state.round.number;
-  const dealt = state.players.filter((p) => !isInactive(p)).map((player) => {
+  const dealt = getHumanPlayers().filter((p) => !isInactive(p)).map((player) => {
     const key = ROUND_CARD_DECK[Math.floor(Math.random() * ROUND_CARD_DECK.length)];
     const card = addCard(cardFromTemplate(key), { owner: player.id, history: `Round card for ${player.name} (Round ${round})` });
     return { player, card };
