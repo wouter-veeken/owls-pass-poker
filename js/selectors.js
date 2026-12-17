@@ -1,10 +1,11 @@
 // Read-only queries over `state` and `ui`. No mutations, no DOM.
 
 import { now } from './core/clock.js';
-import { OWNER, PHASE, PODIUM_POSITIONS, READY_RATIO } from './config.js';
+import { INACTIVE_AFTER_ROUNDS, OWNER, PHASE, PODIUM_POSITIONS, READY_RATIO } from './config.js';
 import { AWARDS, CARD_CATALOG, SETS, setMembers } from './data/catalog.js';
 import { betSignature, cardIdentity, setMultiplier, sumPoints } from './model.js';
 import { getCard, session, state, ui } from './state.js';
+import { isShared } from './sync.js';
 
 export { getCard };
 
@@ -12,7 +13,22 @@ export { getCard };
 
 export const getPlayer = (id) => state.players.find((p) => p.id === id);
 export const getCurrentPlayer = () => getPlayer(session.playerId);
-export const getActivePlayers = () => state.players.filter((p) => p.active);
+/** Finished rounds since the player's last action (bet, vote, ready-up, ...). */
+const roundsWithoutAction = (player) => {
+  const finished = state.round.phase === PHASE.CLOSED ? state.round.number : state.round.number - 1;
+  return finished - (player.lastActionRound ?? state.round.number);
+};
+
+/**
+ * Inactive players stepped away by hand or (on a shared table) did nothing for two rounds in a row. Their
+ * moves are refused, they can't get podium places or round cards, and they don't count toward any vote.
+ * Single-device play only counts stepping away: one device plays everyone there.
+ */
+export const isInactive = (player) =>
+  Boolean(player && (player.awayByChoice || (isShared() && roundsWithoutAction(player) >= INACTIVE_AFTER_ROUNDS)));
+
+/** Online and not inactive: these players count toward the ready check, vote majorities and quorums. */
+export const getActivePlayers = () => state.players.filter((p) => p.active && !isInactive(p));
 export const playerName = (id, fallback = 'Player') => getPlayer(id)?.name ?? fallback;
 export const findPlayerByName = (name) => state.players.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
 

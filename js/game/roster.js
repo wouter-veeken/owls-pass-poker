@@ -5,7 +5,7 @@ import { html } from '../core/html.js';
 import { AVATARS, DEFAULT_AVATAR_KEY } from '../data/art.js';
 import { STARTER_HAND } from '../data/catalog.js';
 import { cardFromTemplate, createPlayer, sumPoints } from '../model.js';
-import { findPlayerByName, getCurrentPlayer, getPlayer } from '../selectors.js';
+import { findPlayerByName, getCurrentPlayer, getPlayer, isInactive } from '../selectors.js';
 import { addCard, clearStaging, logEvent, session, setAwayOnPurpose, setSessionPlayer, state, ui } from '../state.js';
 import { isShared, runAction } from '../sync.js';
 import { openAuthModal } from '../ui/auth-modal.js';
@@ -56,6 +56,7 @@ export function registerPlayer(rawName, avatarKey) {
   if (duplicate) return { duplicate };
 
   const player = createPlayer(uniquePlayerId(name), name, AVATARS[avatarKey] ? avatarKey : DEFAULT_AVATAR_KEY);
+  player.lastActionRound = state.round.number;
   state.players.push(player);
   const starters = STARTER_HAND.map(cardFromTemplate);
   starters.forEach((fields) => addCard(fields, { owner: player.id, history: `Starter card dealt to ${player.name}` }));
@@ -94,8 +95,8 @@ export function signOut() {
 
 /*
  * Presence. Away players don't count toward the ready check, vote majorities or co-sign quorums.
- * You can step away by hand (it sticks until you come back), and a tab that's been out of focus
- * for 10 minutes goes away automatically.
+ * You can step away by hand (it sticks until you come back, and makes you inactive: see isInactive),
+ * and a tab that's been out of focus for 15 minutes goes away automatically.
  */
 
 let awayTimer = null;
@@ -112,11 +113,31 @@ export const markOnline = () => !session.awayOnPurpose && setPresence(true);
 export function toggleAway() {
   const me = getCurrentPlayer();
   if (!me) return;
-  const goingAway = me.active;
-  setAwayOnPurpose(goingAway);
-  applyPresence(!goingAway, goingAway
-    ? 'You’re away: you don’t count toward the ready check or votes until you’re back.'
-    : `Welcome back, ${me.name}! You’re online again.`);
+  if (me.active && !isInactive(me)) {
+    setAwayOnPurpose(true);
+    me.awayByChoice = true;
+    applyPresence(false, 'You stepped away: you’re inactive until you’re back.');
+  } else {
+    comeBack();
+  }
+}
+
+/** The I'M BACK button (and the away button while away or inactive). Run through runAction. */
+export function comeBack() {
+  const me = getCurrentPlayer();
+  if (!me) return;
+  setAwayOnPurpose(false);
+  me.awayByChoice = false;
+  noteAction();
+  applyPresence(true);
+  commit();
+  toast(`Welcome back, ${me.name}! You’re in the game again.`, 'success');
+}
+
+/** The signed-in player did something this round, so they're not inactive. Run inside runAction. */
+export function noteAction() {
+  const me = getCurrentPlayer();
+  if (me) me.lastActionRound = state.round.number;
 }
 
 function applyPresence(active, message) {
@@ -144,7 +165,7 @@ function onTabInactive() {
   if (blurredAt !== null) return;
   blurredAt = Date.now();
   clearTimeout(awayTimer);
-  awayTimer = setTimeout(() => setPresence(false, `${getCurrentPlayer()?.name} marked AWAY after 10 min out of focus.`), AWAY_TIMEOUT_MS);
+  awayTimer = setTimeout(() => setPresence(false, `${getCurrentPlayer()?.name} marked AWAY after 15 min out of focus.`), AWAY_TIMEOUT_MS);
 }
 
 export function initPresenceTracking() {

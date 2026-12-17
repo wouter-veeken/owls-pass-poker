@@ -10,7 +10,7 @@ import { HAND_SORTS, renderHand } from './ui/hand.js';
 import { cosignAll, cosignNomination, nominateAward, submitCustomNomination } from './game/nominations.js';
 import { castBetVote, castPodiumVote, draftBountyCard, finishBountyDraft, quickSettleBet, quickSettlePodiumSlot } from './game/resolution.js';
 import { lockRound, startNewRound, startVoting, toggleReady } from './game/round.js';
-import { registerPlayer, signIn, signInByName, signOut, toggleAway } from './game/roster.js';
+import { comeBack, noteAction, registerPlayer, signIn, signInByName, signOut, toggleAway } from './game/roster.js';
 import { clearAll, fillBountyPreview, fillHandPreview, loadDemo } from './game/table.js';
 import {
   clearWagerStaging, confirmCounterBet, counterBet, postBet, unstageCounterCard, unstageWagerCard,
@@ -18,7 +18,7 @@ import {
 import { PHASE } from './config.js';
 import { session, state, ui } from './state.js';
 import { runAction } from './sync.js';
-import { getCurrentPlayer } from './selectors.js';
+import { getCurrentPlayer, isInactive } from './selectors.js';
 import { hideAuthErrors, mustPickPlayer, openAuthModal, renderAuthModal, showAuthError } from './ui/auth-modal.js';
 import { byId, closeModal, closeTopModal, isModalOpen, openModal, toast } from './ui/dom.js';
 import {
@@ -49,8 +49,24 @@ function openNominate() {
   openNominateModal();
 }
 
-/** A click handler that runs `fn(dataset)` as a table-changing move. */
-const move = (fn) => (data) => runAction(() => fn(data));
+/**
+ * A player's move, saved through runAction. It counts as action this round (see isInactive in selectors.js);
+ * inactive players can't move until they press I'M BACK.
+ */
+const play = (fn) => runAction(() => {
+  if (isInactive(getCurrentPlayer())) {
+    toast('You’re inactive. Press I’M BACK first.', 'warn');
+    return undefined;
+  }
+  noteAction();
+  return fn();
+});
+
+/** A click handler that runs `fn(dataset)` as a player's move. */
+const move = (fn) => (data) => play(() => fn(data));
+
+/** A click handler for table tools and identity (sign-in, demo, clearing): saved, but not a player's move. */
+const tableMove = (fn) => (data) => runAction(() => fn(data));
 
 async function submitSignIn() {
   hideAuthErrors();
@@ -76,7 +92,8 @@ async function submitRegistration() {
 const CLICK_ACTIONS = {
   // Header & modals
   'toggle-player-menu': togglePlayerMenu,
-  'toggle-away': move(toggleAway),
+  'toggle-away': tableMove(toggleAway),
+  'come-back': tableMove(comeBack),
   'sign-out': signOut,
   'open-auth': openAuthModal,
   'open-ranks': openLeaderboardModal,
@@ -84,8 +101,8 @@ const CLICK_ACTIONS = {
   'open-nominate': openNominate,
   'open-clear-all': () => openModal('clear-all-modal'),
   'close-modal': ({ modal }) => closeModal(modal),
-  'load-demo': move(loadDemo),
-  'confirm-clear-all': move(clearAll),
+  'load-demo': tableMove(loadDemo),
+  'confirm-clear-all': tableMove(clearAll),
 
   // Cards & album
   'inspect-card': ({ cardId }) => openCardInspector(cardId),
@@ -98,7 +115,7 @@ const CLICK_ACTIONS = {
     ui.bountyFilter = filter;
     openBountyViewer();
   },
-  'fill-bounty': move(({ reopen }) => fillBountyPreview({ reopenViewer: reopen === 'true' })),
+  'fill-bounty': tableMove(({ reopen }) => fillBountyPreview({ reopenViewer: reopen === 'true' })),
 
   // Hand
   'hand-view': ({ mode }) => {
@@ -113,7 +130,7 @@ const CLICK_ACTIONS = {
     ui.handFilter = filter;
     renderHand();
   },
-  'fill-hand': move(fillHandPreview),
+  'fill-hand': tableMove(fillHandPreview),
 
   // Round
   'toggle-ready': move(toggleReady),
@@ -125,7 +142,7 @@ const CLICK_ACTIONS = {
   'post-bet': () => {
     const form = readBetForm();
     const cardIds = [...ui.wagerStagingCardIds];
-    runAction(() => postBet(form, cardIds));
+    play(() => postBet(form, cardIds));
   },
   'clear-staging': clearWagerStaging,
   'unstage-wager': ({ cardId }) => unstageWagerCard(cardId),
@@ -145,18 +162,18 @@ const CLICK_ACTIONS = {
   'confirm-award': () => {
     const awardKey = ui.selectedAwardKey;
     const targetId = byId('nom-player-select').value;
-    runAction(() => nominateAward(awardKey, targetId));
+    play(() => nominateAward(awardKey, targetId));
   },
   'nom-polarity': ({ polarity }) => setNomPolarity(polarity),
   'submit-nomination': () => {
     const form = readNominationForm();
-    runAction(() => submitCustomNomination(form));
+    play(() => submitCustomNomination(form));
   },
   cosign: move(({ nomId }) => cosignNomination(nomId)),
   'cosign-all': move(({ nomId }) => cosignAll(nomId)),
 
   // Roster
-  'sign-in': move(({ playerId }) => signIn(playerId)),
+  'sign-in': tableMove(({ playerId }) => signIn(playerId)),
   'submit-sign-in': submitSignIn,
   'submit-registration': submitRegistration,
   'pick-avatar': ({ avatar }) => {
@@ -176,13 +193,13 @@ const CLICK_ACTIONS = {
   'm-place-bet': async () => {
     const form = slipForm(ui.slip);
     const cardIds = [...ui.slip.cards];
-    if (await runAction(() => postBet(form, cardIds))) closeMobileSheet();
+    if (await play(() => postBet(form, cardIds))) closeMobileSheet();
   },
   'm-counter': ({ betId }) => openCounter(betId),
   'm-toggle-curse': ({ card }) => toggleCurseRider(card),
   'm-lock-counter': async () => {
     const { betId, cards, curseId } = ui.counterDraft;
-    if (await runAction(() => counterBet(betId, [...cards], curseId))) closeMobileSheet();
+    if (await play(() => counterBet(betId, [...cards], curseId))) closeMobileSheet();
   },
   'm-start-round': () => startRoundFrom('m-next-round-input'),
 };
@@ -232,7 +249,7 @@ const ENTER_HANDLERS = {
 
 function startRoundFrom(inputId) {
   const name = byId(inputId)?.value;
-  runAction(() => startNewRound(name));
+  play(() => startNewRound(name));
 }
 
 /** Remote card images fall back to their pixel art when they fail to load. */

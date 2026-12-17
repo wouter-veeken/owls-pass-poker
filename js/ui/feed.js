@@ -9,7 +9,7 @@ import { safeImageUrl, suggestNextRoundName } from '../model.js';
 import {
   betSecondsLeft, canCounterBet, countBetVotes, countPodiumVotes, cursePointsFor, getActivePlayers, getActivePodiumPositions,
   draftSecondsLeft, getBet, getCard, getCards, getClaimedPodiumPlayerIds, getCounterStage, getNomination, getNominationQuorum,
-  getPlayer, getResolution, getStrictMajority, isCurrentRoundBet, isPodiumComplete, isPodiumDerivedBet, playerName, sumCardPoints, voteSecondsLeft,
+  getPlayer, getResolution, getStrictMajority, isCurrentRoundBet, isInactive, isPodiumComplete, isPodiumDerivedBet, playerName, sumCardPoints, voteSecondsLeft,
 } from '../selectors.js';
 import { freshEventIds, session, state, ui } from '../state.js';
 import { inspectableCard } from './card-view.js';
@@ -226,7 +226,7 @@ function podiumVotingRow(res, pos, slot, isActive) {
   const tallies = countPodiumVotes(slot);
   const myVote = slot.votes?.[session.playerId];
   const claimed = getClaimedPodiumPlayerIds(res);
-  const candidates = state.players.map((p) => {
+  const candidates = state.players.filter((p) => !isInactive(p)).map((p) => {
     const taken = claimed.includes(p.id);
     const count = tallies[p.id] || 0;
     const voteData = html`data-round="${res.roundNum}" data-pos="${pos.key}" data-player-id="${p.id}"`;

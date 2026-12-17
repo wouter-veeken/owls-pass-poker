@@ -7,7 +7,7 @@ import { html, raw } from '../core/html.js';
 import { bankMintCard, cardFromTemplate, exactPlaceBonusCard, podiumCard } from '../model.js';
 import {
   countBetVotes, countPodiumVotes, getActivePodiumPositions, getBet, getBountyCards, getCard, getClaimedPodiumPlayerIds,
-  getPlayer, getResolution, getStrictMajority, isDraftTimeUp, isPodiumComplete, isPodiumDerivedBet, isVotingTimeUp, playerName, sumCardPoints,
+  getPlayer, getResolution, getStrictMajority, isDraftTimeUp, isInactive, isPodiumComplete, isPodiumDerivedBet, isVotingTimeUp, playerName, sumCardPoints,
 } from '../selectors.js';
 import { addCard, emptyPodiumSlots, logEvent, moveCards, pushFeedEvent, session, state } from '../state.js';
 import { closeModal, rectOf, scrollFeedToBottom, toast } from '../ui/dom.js';
@@ -76,6 +76,7 @@ export function castPodiumVote(roundNum, posKey, candidateId) {
   const slot = res.podium.slots[posKey];
   if (!slot || slot.settled) return;
   if (getClaimedPodiumPlayerIds(res).includes(candidateId)) return toast('That player already won another podium spot!', 'warn');
+  if (isInactive(getPlayer(candidateId))) return toast(`${playerName(candidateId)} is inactive and can’t get a podium place.`, 'warn');
 
   // A voter can back a candidate for only one open podium spot.
   const voterId = session.playerId;

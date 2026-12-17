@@ -11,7 +11,7 @@ import {
   betSecondsLeft, canCounterBet, countBetVotes, countPodiumVotes, getActivePodiumPositions, getBet, getBountyCards, getCard,
   getClaimedPodiumPlayerIds, getCurrentPlayer, getMyBet, getNomination, getNominationQuorum, getPlayableHand, getPlayer,
   getPlayerPoints, getRankedPlayers, getReadyStatus, getResolution, hasPlayerBet, hasPlayerCountered, isDuplicateRoundBet,
-  isPodiumDerivedBet, playerName, voteSecondsLeft,
+  isInactive, isPodiumDerivedBet, playerName, voteSecondsLeft,
 } from '../selectors.js';
 import { session, state, ui } from '../state.js';
 import { byId } from './dom.js';
@@ -202,7 +202,7 @@ function ballot() {
     return html`
       <div class="rounded-2xl border-2 border-ink bg-paper shadow-hard-2 p-3">${header}
         <div class="flex flex-wrap gap-1.5">
-          ${state.players.map((p) => {
+          ${state.players.filter((p) => !isInactive(p)).map((p) => {
             const taken = claimed.includes(p.id);
             const count = tallies[p.id] || 0;
             return html`

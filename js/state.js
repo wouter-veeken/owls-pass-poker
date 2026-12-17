@@ -97,6 +97,8 @@ export function replaceState(snapshot) {
   Object.keys(state).forEach((key) => delete state[key]);
   Object.assign(state, emptySnapshot(), next);
   refreshCatalogText(state.cards);
+  // Tables from before inactivity tracking: everyone counts as having acted in the current round.
+  state.players.forEach((p) => { p.lastActionRound ??= state.round.number; });
 }
 
 /**

@@ -213,3 +213,10 @@ body:not(.shared-table) [data-shared-only] {
   border-radius: 6px;
   box-shadow: 3px 3px 0 var(--ink);
 }
+
+/* Inactive players see the game greyed out behind the INACTIVE notice (js/ui/inactive.js). */
+.inactive-overlay {
+  background: rgb(var(--ink-rgb) / 0.35);
+  backdrop-filter: grayscale(1);
+  -webkit-backdrop-filter: grayscale(1);
+}

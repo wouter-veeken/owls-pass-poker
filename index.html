@@ -484,6 +484,16 @@
   </div>
 
   <!-- Card flight effects & toasts -->
+  <!-- Shown over the game while the signed-in player is inactive (js/ui/inactive.js) -->
+  <div id="inactive-overlay" class="hidden inactive-overlay fixed inset-x-0 bottom-0 z-[45] flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-labelledby="inactive-title">
+    <div class="max-w-sm w-full rounded-2xl bg-paper border-[3px] border-ink shadow-hard-4 p-5 text-center space-y-3">
+      <div id="inactive-title" class="font-display text-lg text-ink">You are INACTIVE.</div>
+      <p class="text-sm font-bold text-ink">Your votes don’t count and you can’t gain points.</p>
+      <p id="inactive-reason" class="text-xs font-semibold text-ink-muted"></p>
+      <button type="button" data-action="come-back" class="px-btn w-full py-3 rounded-xl bg-sage font-display text-sm">I’M BACK</button>
+    </div>
+  </div>
+
   <div id="fx-layer" class="fixed inset-0 pointer-events-none z-[9990] overflow-hidden" aria-hidden="true"></div>
   <div id="toast-container" class="fixed top-14 right-4 z-[9995] flex flex-col gap-2 pointer-events-none max-w-xs w-full" role="status" aria-live="polite"></div>
 </body>

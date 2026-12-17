@@ -4,6 +4,7 @@ import { saveState } from '../state.js';
 import { isShared, markChanged } from '../sync.js';
 import { renderFeed } from './feed.js';
 import { renderHand } from './hand.js';
+import { renderInactiveOverlay } from './inactive.js';
 import { renderMobile } from './mobile.js';
 import { populateBetTargets, renderHeader, renderLeftRail, renderRoundHeader, renderWagerMat } from './panels.js';
 
@@ -16,6 +17,7 @@ export function renderAll({ resetBetTargets = false } = {}) {
   renderWagerMat();
   renderHand();
   renderMobile();
+  renderInactiveOverlay();
 }
 
 /** Saves the table (to the LAN server via runAction, or to localStorage) and re-renders. Call after changing state. */

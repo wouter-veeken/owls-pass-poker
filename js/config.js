@@ -3,7 +3,8 @@
 export const STORAGE_KEY = 'owls_pass_poker_v1';
 export const SAVE_VERSION = 5;
 
-export const AWAY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes out of focus -> Away
+export const AWAY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes out of focus -> away (out of the ready check)
+export const INACTIVE_AFTER_ROUNDS = 2; // shared table: this many rounds in a row without any action -> inactive
 export const PRESENCE_POLL_MS = 15_000; // fallback check when background timers are throttled
 export const VOTE_DURATION_S = 60;
 export const DRAFT_DURATION_S = 60; // a house-bet winner's time to draft before the bank pays the rest
