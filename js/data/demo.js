@@ -73,7 +73,7 @@ export function buildDemoSnapshot() {
     makeCard('d-c20', awardCard(getAward('pils_king')), {
       owner: 'wouter', history: historyOf('Crowned One-Off Legendary (5 PT Purple/Gold Holo) for Wouter (Round 2)'),
     }),
-    // Memory cards from the Ghost of Hans's deck (Saturday Run and The Keet Years are still undiscovered).
+    // Memory cards from the Ghost of Xaverius's deck (Saturday Run and The Keet Years are still undiscovered).
     card('d-c21', 'frozen_pond', 'bas', { history: ['Revealed in the demo'] }),
     card('d-c22', 'those_damn_dogs', 'dave', { history: ['Revealed in the demo'] }),
     card('d-c23', 'facing_worlds', OWNER.BOUNTY, { origin: 'johnny', history: ['Revealed in the demo', 'Forfeited to Bounty Pile (Round 2 House Bet)'] }),

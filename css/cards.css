@@ -112,7 +112,7 @@
   background-size: 64px 64px;
 }
 
-/* Memory cards (the Ghost of Hans's deck): warm, faded card stock, like an old photo */
+/* Memory cards (the Ghost of Xaverius's deck): warm, faded card stock, like an old photo */
 .tcg-card-scene.is-memory .tcg-card-front {
   background:
     radial-gradient(ellipse at 50% 40%, transparent 55%, rgb(138 90 54 / 0.22) 100%),

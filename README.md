@@ -29,7 +29,7 @@ No internet is needed: Tailwind CSS and the fonts are bundled in `vendor/`.
 
 Personal files go in the `memories/` folder. Git ignores it, so they never end up on GitHub, and only the LAN server shows them. Copy the folder to the Pi yourself.
 
-- `memories/memorial.json` sets the "In memoriam" corner: `{ "name": "Hans", "line": "", "photo": "hans.jpg" }`. The line is optional, for example years or a few words.
+- `memories/memorial.json` sets the "Gone, not forgotten" corner: `{ "name": "Xaverius", "line": "", "photo": "portrait.jpg" }`. The line is optional, for example years or a few words.
 - Put the photo (JPG, PNG or WebP) next to it, under the name given in `photo`. The game shows it as pixel art.
 
 ### On Windows

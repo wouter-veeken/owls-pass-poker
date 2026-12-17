@@ -1,4 +1,4 @@
-// In memoriam corner (lower left). Only on the LAN table: the name, line and photo come from the
+// "Gone, not forgotten" corner (lower left). Only on the LAN table: the name, line and photo come from the
 // server's memories/ folder, which stays off GitHub. The photo is shown as pixel art in the
 // game's own browns.
 

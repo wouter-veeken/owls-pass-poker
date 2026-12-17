@@ -3,7 +3,7 @@
 // (see model.js: cardFromTemplate). Curse templates get their trigger text from curseTrigger().
 
 const STARTER_TRIGGER = 'Starter deck: dealt to every player who joins the table.';
-const MEMORY_TRIGGER = 'Memory card from the Ghost of Hans’s secret deck.';
+const MEMORY_TRIGGER = 'Memory card from the Ghost of Xaverius’s secret deck.';
 
 // Sets: hold at least half of a set's cards (rounded up) and each of them counts double; hold the
 // whole set and each counts four times. Cards join a set through their `set` field (awards too).
@@ -33,8 +33,8 @@ export const CARD_CATALOG = {
     lore: '"It worked fine at home."',
   },
 
-  // Memory cards: the Ghost of Hans's secret deck. Unique, and the only cards with effects.
-  // (Effects are described here; they start working once the Ghost of Hans is in the game.)
+  // Memory cards: the Ghost of Xaverius's secret deck. Unique, and the only cards with effects.
+  // (Effects are described here; they start working once the Ghost of Xaverius is in the game.)
   facing_worlds: {
     title: 'Facing Worlds', points: 4, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'facing_worlds',
     trigger: MEMORY_TRIGGER,

@@ -1,5 +1,5 @@
 # Shared table saved by server.js
-data/
+/data/
 
 # Personal photos and memories: served by server.js at the LAN, never pushed
-memories/
+/memories/
