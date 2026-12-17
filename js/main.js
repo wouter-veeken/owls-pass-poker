@@ -3,10 +3,11 @@
 
 import { initActions } from './actions.js';
 import { expireVotes } from './game/resolution.js';
+import { expireBetting } from './game/round.js';
 import { ensureIdentity, initPresenceTracking, markOnline } from './game/roster.js';
 import { loadDemo } from './game/table.js';
 import { pruneStaging, stageCardForCounterBet, stageCardForNewBet } from './game/wagers.js';
-import { getCurrentPlayer, hasOpenVotes, isVotingTimeUp } from './selectors.js';
+import { getCurrentPlayer, hasOpenVotes, isBettingTimeUp, isVotingTimeUp } from './selectors.js';
 import { loadLocalState } from './state.js';
 import { connectToServer, isServerEmpty, runAction } from './sync.js';
 import { byId, scrollFeedToBottom } from './ui/dom.js';
@@ -15,6 +16,7 @@ import { initCardTilt } from './ui/effects.js';
 import { updateTimerDisplays } from './ui/feed.js';
 import { watchHandBreakpoint } from './ui/hand.js';
 import { initMemorial } from './ui/memorial.js';
+import { mobileQuery } from './ui/mobile.js';
 import { openCardInspector, renderBountyDraftModal } from './ui/modals.js';
 import { renderAll } from './ui/render.js';
 
@@ -40,16 +42,20 @@ function refreshAfterRemoteChange() {
   renderBountyDraftModal();
 }
 
-/* ---------- Round clock: vote countdown, and settling leftover votes when time is up ---------- */
+/* ---------- Round clock: countdowns, closing betting and settling leftover votes when time is up ---------- */
 
 let expiring = false;
 
 function tickRoundClock() {
   if (refreshPending && !isDragging()) refreshAfterRemoteChange();
   updateTimerDisplays();
-  if (expiring || !isVotingTimeUp() || !hasOpenVotes()) return;
+  if (expiring) return;
+  let move = null;
+  if (isBettingTimeUp()) move = expireBetting;
+  else if (isVotingTimeUp() && hasOpenVotes()) move = expireVotes;
+  if (!move) return;
   expiring = true;
-  runAction(expireVotes).finally(() => {
+  runAction(move).finally(() => {
     expiring = false;
   });
 }
@@ -76,6 +82,7 @@ async function start() {
 
   initPresenceTracking();
   setInterval(tickRoundClock, 1000);
+  mobileQuery.addEventListener('change', () => renderAll()); // switch between phone and computer layouts
   renderAll();
   renderBountyDraftModal();
   scrollFeedToBottom(false);

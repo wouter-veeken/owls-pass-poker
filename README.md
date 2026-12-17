@@ -76,6 +76,7 @@ css/
   cards.css             Card scene, sizes, rarities, curse/holo/legendary finishes
   table.css             Hand deck, drag and drop, drop zones, hand view modes
   animations.css        Feedback animations (the app is silent by design)
+  mobile.css            Phone view: bottom sheets and pickable card rows
 js/
   main.js               Entry point: shared table (LAN server) or solo play
   sync.js               Sends moves to the LAN server and applies other devices' moves
@@ -93,6 +94,7 @@ js/
     art.js              Pixel-art avatars and card illustrations
   game/                 Game rules: wagers, resolution, round lifecycle, nominations, roster, table actions
   ui/                   Rendering: cards, feed, panels, hand, modals, drag and drop, effects, memorial
+  ui/mobile.js          Phone view (below 768 px): bets, bet slip, counter-bets and the ballot
 memories/               Personal photos and the memorial (git-ignored, LAN only)
 vendor/                 Bundled Tailwind CSS and fonts, with their licenses
 ```

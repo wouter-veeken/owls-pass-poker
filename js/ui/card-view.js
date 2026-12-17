@@ -2,8 +2,9 @@
 
 import { html, raw } from '../core/html.js';
 import { getCardArt } from '../data/art.js';
+import { SETS, setMembers } from '../data/catalog.js';
 import { isCurseCard, safeImageUrl } from '../model.js';
-import { playerName } from '../selectors.js';
+import { cardMultiplier, cardSetKey, playerName } from '../selectors.js';
 
 const SIZES = {
   xxs: { scene: 'size-xxs', pad: 'p-1', title: 'text-[7px] line-clamp-1', art: 'h-[34px]', gem: 'w-3.5 h-3.5 text-[7.5px]', border: 'border', footer: 'text-[6.5px]', tiny: true },
@@ -13,7 +14,7 @@ const SIZES = {
   lg:  { scene: 'size-lg', pad: 'p-3.5', title: 'text-base line-clamp-2', art: 'h-[146px]', gem: 'w-9 h-9 text-sm', border: 'border-2', lore: 'text-xs leading-relaxed', detailed: true },
 };
 
-// Visual treatment per card type. Foil (legendary/holo) wins over the points-based stock.
+// Visual treatment per card type. Foil (legendary/holo) or the memory finish wins over the points-based stock.
 const VARIANTS = {
   cursed: {
     gem: 'bg-rust text-paper',
@@ -33,6 +34,12 @@ const VARIANTS = {
     badgeClass: 'bg-ink/90 border-silver text-silver-light',
     spine: 'bg-gradient-to-r from-silver-light via-silver to-[#f1f5f9] border-ink text-ink',
   },
+  memory: {
+    gem: 'bg-[#d6bf95] text-ink',
+    icon: '✧', tag: '✧ MEMORY', badge: '✧ MEMORY',
+    badgeClass: 'bg-[#4a3220]/90 border-gold-light text-gold-light',
+    spine: 'bg-gradient-to-r from-[#f3e7cf] to-[#e3cfa8] border-ink text-ink',
+  },
   mint:  { scene: 'rarity-mint', gem: 'bg-sage-dark text-ink', spine: 'bg-[#eaf3df] border-ink text-ink' },
   gold:  { scene: 'rarity-3', gem: 'bg-gold text-ink', spine: 'bg-[#fbf0ca] border-ink text-ink' },
   clay:  { scene: 'rarity-2', gem: 'bg-clay text-ink', spine: 'bg-[#fae8d5] border-ink text-ink' },
@@ -43,11 +50,12 @@ function cardLook(card) {
   const cursed = isCurseCard(card);
   const stock = cursed ? 'cursed' : card.category === 'Bank Mint' ? 'mint' : card.points >= 3 ? 'gold' : card.points === 2 ? 'clay' : 'plain';
   const foil = cursed ? null : card.isLegendary ? 'legendary' : card.isHolo ? 'holo' : null;
+  const finish = foil ?? (!cursed && card.memory ? 'memory' : null);
   return {
     cursed,
     foil,
-    variant: VARIANTS[foil ?? stock],
-    sceneClasses: [cursed ? 'is-cursed' : VARIANTS[stock].scene, foil && `is-${foil}`].filter(Boolean).join(' '),
+    variant: VARIANTS[finish ?? stock],
+    sceneClasses: [cursed ? 'is-cursed' : VARIANTS[stock].scene, finish && `is-${finish}`].filter(Boolean).join(' '),
   };
 }
 
@@ -65,6 +73,10 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
   const origin = playerName(card.originallyUnlockedBy, 'Bank');
   const wagered = card.timesWagered || 0;
   const history = card.history || [];
+  const setKey = cardSetKey(card);
+  const set = SETS[setKey];
+  const multiplier = cardMultiplier(card);
+  const textColor = cursed ? 'text-[#f2d4c2]' : 'text-[#3a281a]';
 
   const front = html`
     <div class="tcg-card-face tcg-card-front ${s.pad}">
@@ -81,8 +93,12 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
         ${cardArtwork(card, cursed)}
         ${!s.tiny && variant.badge && html`
           <span class="absolute top-0.5 left-0.5 px-1 border rounded text-[7.5px] font-display ${variant.badgeClass}">${variant.badge}</span>`}
+        ${multiplier > 1 && html`
+          <span class="absolute top-0.5 right-0.5 px-1 rounded border border-ink bg-gold font-display text-[8px] font-bold text-ink shadow-hard-1"
+                title="${set.name}: this card counts ×${multiplier} for its owner">×${multiplier}</span>`}
         ${!s.tiny && html`
-          <span class="absolute bottom-0.5 right-0.5 px-1 border rounded text-[7.5px] font-display ${cursed ? 'bg-[#2d1712]/90 border-[#e06338] text-clay-pale' : 'bg-paper/95 border-ink text-ink-warm'}">${card.category || 'IRL'}</span>`}
+          <span class="absolute bottom-0.5 right-0.5 max-w-[92%] truncate px-1 border rounded text-[7.5px] font-display ${cursed ? 'bg-[#2d1712]/90 border-[#e06338] text-clay-pale' : 'bg-paper/95 border-ink text-ink-warm'}"
+                ${set ? html`title="Set: ${set.name}"` : ''}>${set ? `${set.icon} ${set.short}` : card.category || 'IRL'}</span>`}
       </div>
 
       ${s.tiny
@@ -92,7 +108,10 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
           </div>`
         : html`
           <div class="relative z-[2] mt-1.5 flex-1 rounded-md border p-1.5 flex flex-col justify-between overflow-hidden ${cursed ? 'bg-[#2a1712]/95 border-ember/80' : 'bg-paper/92 border-ink/40'}">
-            <p class="${s.lore} italic font-medium line-clamp-3 ${cursed ? 'text-[#f2d4c2]' : 'text-[#3a281a]'}">${card.lore || ''}</p>
+            <div class="min-h-0">
+              ${card.effect && html`<p class="${s.lore} font-bold ${s.detailed ? '' : 'line-clamp-3'} ${textColor}">${card.effect}</p>`}
+              <p class="${s.lore} italic font-medium ${card.effect ? 'line-clamp-1 mt-0.5' : 'line-clamp-3'} ${textColor}">${card.lore || ''}</p>
+            </div>
             ${s.detailed && html`
               <div class="pt-1.5 mt-1 border-t border-dashed flex items-center justify-between text-[10px] font-semibold ${cursed ? 'border-[#e06338]/35 text-clay' : 'border-ink/25 text-ink-muted'}">
                 <span>Origin: ${origin}</span>
@@ -120,6 +139,16 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
               ${card.trigger || 'Special table achievement.'}
             </p>
           </div>
+          ${card.effect && html`
+            <div class="mb-2.5">
+              <div class="font-display text-[8.5px] text-[#4a3220] uppercase mb-0.5">Effect</div>
+              <p class="${s.detailed ? 'text-[11px]' : 'text-[9px]'} font-semibold text-ink leading-snug bg-[#f3e7cf] border border-ink/30 rounded p-1.5">${card.effect}</p>
+            </div>`}
+          ${set && html`
+            <div class="mb-2.5 ${s.detailed ? 'text-[10.5px]' : 'text-[9px]'} font-semibold text-ink-soft">
+              <span class="font-display text-[8.5px] text-ink-muted uppercase">Set</span>
+              ${set.icon} ${set.name} (${setMembers(setKey).length} cards)${multiplier > 1 ? ` · counts ×${multiplier} for its owner` : ''}
+            </div>`}
           <div>
             <div class="font-display text-[8.5px] text-forest uppercase mb-1">Custody Trail</div>
             <ul class="space-y-1 max-h-[120px] overflow-y-auto pr-1">

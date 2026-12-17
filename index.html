@@ -15,13 +15,14 @@
   <link rel="stylesheet" href="css/cards.css" />
   <link rel="stylesheet" href="css/table.css" />
   <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/mobile.css" />
 
   <script type="module" src="js/main.js"></script>
 </head>
 <body class="h-screen w-screen flex flex-col overflow-hidden">
 
   <!-- ===================== HEADER: title, sign-in, quick actions ===================== -->
-  <header class="shrink-0 bg-parchment border-b-[3px] border-ink z-30">
+  <header class="hidden md:block shrink-0 bg-parchment border-b-[3px] border-ink z-30">
     <div class="max-w-[1440px] w-full mx-auto px-2.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-lg bg-clay border-2 border-ink shadow-hard-3 flex items-center justify-center shrink-0">
@@ -51,6 +52,7 @@
         </button>
         <div id="player-menu" role="menu" aria-label="Your player" class="hidden absolute left-1/2 -translate-x-1/2 mt-2 w-56 z-40 rounded-xl bg-paper px-box p-1.5 flex flex-col">
           <button type="button" role="menuitem" data-action="open-my-album" class="menu-item">My album</button>
+          <button type="button" role="menuitem" data-action="open-collection" class="menu-item">Card collection</button>
           <button type="button" role="menuitem" data-action="sign-out" data-shared-only class="menu-item">Not you? Sign out</button>
           <button type="button" role="menuitem" data-action="open-auth" data-test-tool class="menu-item">Switch player</button>
           <div class="menu-divider" role="separator"></div>
@@ -82,7 +84,7 @@
   </header>
 
   <!-- ===================== MAIN: left rail + center feed + hand ===================== -->
-  <main class="flex-1 min-h-0 max-w-[1440px] w-full mx-auto px-2.5 sm:px-4 py-3 flex flex-col md:flex-row items-stretch gap-3.5 overflow-hidden">
+  <main class="hidden md:flex flex-1 min-h-0 max-w-[1440px] w-full mx-auto px-2.5 sm:px-4 py-3 flex-row items-stretch gap-3.5 overflow-hidden">
 
     <!-- Left rail -->
     <aside class="hidden lg:flex w-[224px] shrink-0 flex-col gap-3 overflow-y-auto pr-1 pb-2">
@@ -199,23 +201,37 @@
             </div>
 
             <div class="space-y-1.5">
-              <div class="flex items-center gap-1.5">
-                <select id="bet-type-select" aria-label="Bet type" class="flex-1 min-w-0 rounded-lg bg-cream border-2 border-ink px-2 py-1 text-xs font-bold text-ink focus:outline-none">
-                  <option value="WINNER">1st Place</option>
-                  <option value="PODIUM">Top 2</option>
-                  <option value="H2H">Owns (H2H)</option>
-                  <option value="LAST">Dead Last</option>
-                </select>
-                <select id="bet-target-a" aria-label="Player" class="flex-1 min-w-0 rounded-lg bg-cream border-2 border-ink px-2 py-1 text-xs font-bold text-ink focus:outline-none"></select>
+              <select id="bet-type-select" aria-label="Bet type" class="w-full min-w-0 rounded-lg bg-cream border-2 border-ink px-2 py-1 text-xs font-bold text-ink focus:outline-none">
+                <option value="FINISH">Finish</option>
+                <option value="H2H">Head-to-head</option>
+              </select>
+
+              <!-- Finish: who, then where they finish -->
+              <div id="bet-finish-fields" class="space-y-1">
+                <div><label for="bet-target-a" class="block font-display text-[9px] text-ink-warm mb-0.5">WHO?</label><select id="bet-target-a" class="w-full min-w-0 rounded-lg bg-cream border-2 border-ink px-2 py-1 text-xs font-bold text-ink focus:outline-none"></select></div>
+                <div>
+                  <label for="bet-finish-select" class="block font-display text-[9px] text-ink-warm mb-0.5">FINISHES</label>
+                  <div class="flex items-center gap-1.5">
+                    <select id="bet-finish-select" class="w-full min-w-0 rounded-lg bg-cream border-2 border-ink px-2 py-1 text-xs font-bold text-ink focus:outline-none">
+                      <option value="WINNER">1st</option>
+                      <option value="LAST">Last</option>
+                      <option value="PLACE">Exact place…</option>
+                    </select>
+                    <input id="bet-place-input" type="number" min="2" max="99" value="3" aria-label="Exact place" class="hidden w-14 shrink-0 rounded-lg bg-gold-light border-2 border-ink px-1.5 py-1 text-center text-xs font-extrabold text-ink focus:outline-none" />
+                  </div>
+                </div>
               </div>
 
-              <!-- Head-to-head: Name1 | verb | Name2 -->
-              <div id="bet-target-b-wrap" class="hidden flex items-center gap-1">
-                <select id="bet-h2h-a" aria-label="First player" class="flex-1 min-w-0 rounded-lg bg-cream border-2 border-ink px-1.5 py-1 text-xs font-bold text-ink focus:outline-none"></select>
-                <input id="bet-h2h-verb" type="text" value="owns" maxlength="18" placeholder="owns" aria-label="Head-to-head verb"
-                       title="Custom H2H verb (e.g., owns, kills, destroys, narrowly beats)"
-                       class="w-[74px] shrink-0 rounded-lg bg-gold-light border-2 border-ink px-1.5 py-1 text-center text-[11px] font-extrabold text-ink focus:outline-none focus:bg-[#fffdf6]" />
-                <select id="bet-target-b" aria-label="Second player" class="flex-1 min-w-0 rounded-lg bg-cream border-2 border-ink px-1.5 py-1 text-xs font-bold text-ink focus:outline-none"></select>
+              <!-- Head-to-head: name, verb, name -->
+              <div id="bet-h2h-fields" class="hidden space-y-1">
+                <div><label for="bet-h2h-a" class="block font-display text-[9px] text-ink-warm mb-0.5">WHO?</label><select id="bet-h2h-a" class="w-full min-w-0 rounded-lg bg-cream border-2 border-ink px-2 py-1 text-xs font-bold text-ink focus:outline-none"></select></div>
+                <div>
+                  <label for="bet-verb-select" class="block font-display text-[9px] text-ink-warm mb-0.5">VERB</label>
+                  <select id="bet-verb-select" class="w-full min-w-0 rounded-lg bg-cream border-2 border-ink px-2 py-1 text-xs font-bold text-ink focus:outline-none"></select>
+                  <input id="bet-h2h-verb" type="text" maxlength="18" placeholder="Your own verb, e.g. narrowly beats" aria-label="Your own verb"
+                         class="hidden mt-1 w-full rounded-lg bg-gold-light border-2 border-ink px-2 py-1 text-xs font-extrabold text-ink focus:outline-none focus:bg-[#fffdf6]" />
+                </div>
+                <div><label for="bet-target-b" class="block font-display text-[9px] text-ink-warm mb-0.5">WHOM?</label><select id="bet-target-b" class="w-full min-w-0 rounded-lg bg-cream border-2 border-ink px-2 py-1 text-xs font-bold text-ink focus:outline-none"></select></div>
               </div>
             </div>
 
@@ -268,6 +284,9 @@
       <div id="hand-deck-list" class="feed-scroll flex-1 min-h-0 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto px-3 md:px-3.5 py-2.5 md:py-3.5 flex flex-row md:flex-col items-center gap-2.5 md:gap-0 bg-[#e8dcc6]"></div>
     </aside>
   </main>
+
+  <!-- ===================== PHONE VIEW (below 768 px; rendered by js/ui/mobile.js) ===================== -->
+  <div id="mobile-app" class="md:hidden relative flex-1 min-h-0 flex flex-col bg-paper"></div>
 
   <!-- ===================== MODALS ===================== -->
 

@@ -2,13 +2,14 @@
 // and the next-round panel.
 
 import { BET_TYPES, HOLO_POINTS, PHASE, VOTE_DURATION_S, VOTE_URGENT_S } from '../config.js';
+import { formatClock } from '../core/clock.js';
 import { html, raw } from '../core/html.js';
 import { getCardArt } from '../data/art.js';
-import { isPodiumDerivedBet, safeImageUrl, suggestNextRoundName } from '../model.js';
+import { safeImageUrl, suggestNextRoundName } from '../model.js';
 import {
-  canCounterBet, countBetVotes, countPodiumVotes, cursePointsFor, getActivePlayers, getActivePodiumPositions,
+  betSecondsLeft, canCounterBet, countBetVotes, countPodiumVotes, cursePointsFor, getActivePlayers, getActivePodiumPositions,
   getBet, getCard, getCards, getClaimedPodiumPlayerIds, getCounterStage, getNomination, getNominationQuorum,
-  getPlayer, getResolution, getStrictMajority, isCurrentRoundBet, isPodiumComplete, playerName, sumCardPoints, voteSecondsLeft,
+  getPlayer, getResolution, getStrictMajority, isCurrentRoundBet, isPodiumComplete, isPodiumDerivedBet, playerName, sumCardPoints, voteSecondsLeft,
 } from '../selectors.js';
 import { freshEventIds, session, state, ui } from '../state.js';
 import { inspectableCard } from './card-view.js';
@@ -259,7 +260,7 @@ function podiumVotingRow(res, pos, slot, isActive) {
 function formatBetQuestion(bet) {
   const type = BET_TYPES[bet.type];
   if (!type) return `${bet.label}—true?`;
-  return type.question(playerName(bet.targetA, 'Player A'), playerName(bet.targetB, 'Player B'), bet.verb || 'owns');
+  return type.question(playerName(bet.targetA, 'Player A'), playerName(bet.targetB, 'Player B'), bet.verb || 'owns', bet.place);
 }
 
 function questionRow(bet) {
@@ -569,6 +570,12 @@ const timerPercent = (secs) => Math.max(0, Math.min(100, (secs / VOTE_DURATION_S
 
 /** Updates every vote-timer readout in place (called each second without a full re-render). */
 export function updateTimerDisplays() {
+  document.querySelectorAll('[data-countdown]').forEach((el) => {
+    const left = el.dataset.countdown === 'bet' ? betSecondsLeft() : voteSecondsLeft();
+    if (left === null) return;
+    el.textContent = formatClock(left);
+    el.classList.toggle('text-rust', left <= VOTE_URGENT_S);
+  });
   const secs = voteSecondsLeft();
   const urgent = isTimerUrgent(secs);
   document.querySelectorAll('[data-vote-timer]').forEach((el) => {

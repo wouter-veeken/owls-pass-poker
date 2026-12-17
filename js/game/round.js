@@ -1,21 +1,33 @@
 // Round lifecycle: OPEN (bets + 75% ready check) -> LOCKED (match live) -> VOTING -> CLOSED -> next round.
 
-import { PHASE, VOTE_DURATION_S } from '../config.js';
+import { BET_DURATION_S, PHASE, VOTE_DURATION_S } from '../config.js';
 import { now } from '../core/clock.js';
 import { html } from '../core/html.js';
 import { createRound, suggestNextRoundName } from '../model.js';
-import { getCurrentPlayer, getReadyStatus } from '../selectors.js';
+import { getCurrentPlayer, getReadyStatus, isBettingTimeUp } from '../selectors.js';
 import { clearStaging, logEvent, pushFeedEvent, state, ui } from '../state.js';
 import { openAuthModal } from '../ui/auth-modal.js';
 import { scrollFeedToBottom, toast } from '../ui/dom.js';
 import { commit } from '../ui/render.js';
 import { ensureResolution } from './resolution.js';
 
+/** Betting closes BET_DURATION_S after the round's first bet or ready-up. */
+export function startBettingClock() {
+  if (state.round.phase === PHASE.OPEN && !state.round.betEndsAt) state.round.betEndsAt = now() + BET_DURATION_S * 1000;
+}
+
+/** Called by every device's round clock once betting time is up (see main.js). Safe to run more than once. */
+export function expireBetting() {
+  if (isBettingTimeUp()) lockRound({ timeUp: true });
+}
+
 export function toggleReady() {
   const me = getCurrentPlayer();
   if (state.round.phase !== PHASE.OPEN || !me?.active) return;
   const ready = state.round.readyPlayerIds;
-  state.round.readyPlayerIds = ready.includes(me.id) ? ready.filter((id) => id !== me.id) : [...ready, me.id];
+  const readying = !ready.includes(me.id);
+  state.round.readyPlayerIds = readying ? [...ready, me.id] : ready.filter((id) => id !== me.id);
+  if (readying) startBettingClock();
   checkAutoLock();
   commit();
 }
@@ -26,12 +38,15 @@ export function checkAutoLock() {
   if (state.round.phase === PHASE.OPEN && readyCount >= needed) lockRound();
 }
 
-export function lockRound() {
+export function lockRound({ timeUp = false } = {}) {
   if (state.round.phase !== PHASE.OPEN) return;
   clearStaging();
   state.round.phase = PHASE.LOCKED;
+  state.round.betEndsAt = null;
   const { activeCount, needed } = getReadyStatus();
-  logEvent('gold', html`<strong>Round ${state.round.number} Locked</strong> (${needed}/${activeCount} Ready — Match is Live!)`, { icon: '🔒' });
+  logEvent('gold', timeUp
+    ? html`<strong>Round ${state.round.number} Locked</strong> (betting time is up — Match is Live!)`
+    : html`<strong>Round ${state.round.number} Locked</strong> (${needed}/${activeCount} Ready — Match is Live!)`, { icon: '🔒' });
   toast(`Round ${state.round.number} Locked! Match in progress.`, 'info');
   commit();
   scrollFeedToBottom();

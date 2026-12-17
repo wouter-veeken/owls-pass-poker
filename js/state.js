@@ -71,6 +71,10 @@ const initialUi = () => ({
   nomPolarity: 'PRAISE',
   registerAvatarKey: DEFAULT_AVATAR_KEY,
   nextRoundName: null, // what this device typed for the next round's name
+  mobileSheet: null, // phone view: which sheet is open ('slip', 'counter', 'hand', 'ranks', 'bounty', 'activity', 'more')
+  mobileSheetAnimate: false,
+  slip: null, // phone view: the bet being put together
+  counterDraft: null, // phone view: the counter-bet being put together
 });
 
 export const ui = initialUi();
@@ -189,8 +193,32 @@ function migrateV3(saved) {
   return { ...saved, round: { ...round, voteEndsAt: round.phase === 'VOTING' ? Date.now() + voteTimer * 1000 : null } };
 }
 
+// v5 removed the Top 2 bet type. Those bets are purged as if they never existed: stakes still on the
+// table go back to their owners, and the bets disappear from the feed and from round results.
+// It also adds the betting deadline.
+function migrateV4(saved) {
+  const isTop2 = (bet) => bet?.type === 'PODIUM';
+  const top2 = [...(saved.round?.bets || []), ...(saved.pastBets || [])].filter(isTop2);
+  const top2Ids = new Set(top2.map((b) => b.id));
+  const cards = saved.cards.map((card) => {
+    const bet = top2.find((b) => !b.settled && [...b.stakedCardIds, ...(b.counter?.stakedCardIds || []), b.counter?.curseCardId].includes(card.id));
+    if (!bet || card.currentOwnerId !== 'STAKED') return card;
+    const { stakedOwnerId, ...rest } = card;
+    return { ...rest, currentOwnerId: stakedOwnerId, timesWagered: Math.max(0, (card.timesWagered || 1) - 1) };
+  });
+  return {
+    ...saved,
+    cards,
+    round: { ...saved.round, betEndsAt: null, bets: (saved.round?.bets || []).filter((b) => !isTop2(b)) },
+    pastBets: (saved.pastBets || []).filter((b) => !isTop2(b)),
+    feedEvents: (saved.feedEvents || []).filter((e) => !(e.kind === 'BET' && top2Ids.has(e.betId))),
+    roundResolutions: Object.fromEntries(Object.entries(saved.roundResolutions || {})
+      .map(([num, res]) => [num, { ...res, betIds: (res.betIds || []).filter((id) => !top2Ids.has(id)) }])),
+  };
+}
+
 // Each entry upgrades a save from that version to the next one.
-const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3 };
+const MIGRATIONS = { 1: migrateV1, 2: migrateV2, 3: migrateV3, 4: migrateV4 };
 
 /* ---------- Mutations shared by game modules ---------- */
 

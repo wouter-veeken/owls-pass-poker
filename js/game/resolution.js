@@ -1,12 +1,12 @@
 // End-of-round resolution: the vote timer, podium votes, Yes/No bet votes, bet settlement
 // (1v1 steals, curse hot potatoes, Bounty Pile forfeits and bank payouts) and closing the round.
 
-import { OUTCOME, OWNER, PHASE, PODIUM_POSITIONS } from '../config.js';
+import { EXACT_PLACE_BONUS, OUTCOME, OWNER, PHASE, PODIUM_POSITIONS, PRESCIENT_AFTER } from '../config.js';
 import { html, raw } from '../core/html.js';
-import { bankMintCard, podiumCard } from '../model.js';
+import { bankMintCard, cardFromTemplate, exactPlaceBonusCard, podiumCard } from '../model.js';
 import {
   countBetVotes, countPodiumVotes, getActivePodiumPositions, getBet, getBountyCards, getCard, getClaimedPodiumPlayerIds,
-  getPlayer, getResolution, getStrictMajority, isPodiumComplete, isVotingTimeUp, playerName, sumCardPoints,
+  getPlayer, getResolution, getStrictMajority, isPodiumComplete, isPodiumDerivedBet, isVotingTimeUp, playerName, sumCardPoints,
 } from '../selectors.js';
 import { addCard, emptyPodiumSlots, logEvent, moveCards, pushFeedEvent, session, state } from '../state.js';
 import { closeModal, rectOf, scrollFeedToBottom, toast } from '../ui/dom.js';
@@ -138,22 +138,15 @@ function settlePodiumSlot(roundNum, posKey, winnerId) {
   scrollFeedToBottom();
 }
 
-/** "1st Place" and "Top 2" bets resolve from the podium as soon as the answer is known. */
+/** "1st" bets and exact places the podium covers settle as soon as that podium place is decided. */
 function settlePodiumDerivedBets(roundNum) {
   const res = getResolution(roundNum);
-  const { first, second } = res.podium.slots;
-  const podiumDone = isPodiumComplete(res);
-
+  const slotForPlace = getActivePodiumPositions().map((pos) => res.podium.slots[pos.key]); // [1st, 2nd, 3rd]
   state.round.bets.forEach((bet) => {
-    if (bet.settled) return;
-    if (bet.type === 'WINNER' && first?.settled) {
-      settleBet(bet.id, first.winnerId === VOID ? VOID : first.winnerId === bet.targetA ? YES : NO);
-    } else if (bet.type === 'PODIUM') {
-      const wonByTarget = [first, second].some((slot) => slot?.settled && slot.winnerId === bet.targetA);
-      if (wonByTarget) settleBet(bet.id, YES);
-      else if (first?.settled && second?.settled) settleBet(bet.id, first.winnerId === VOID && second.winnerId === VOID ? VOID : NO);
-      else if (podiumDone) settleBet(bet.id, NO);
-    }
+    if (bet.settled || !isPodiumDerivedBet(bet)) return;
+    const slot = slotForPlace[(bet.type === 'WINNER' ? 1 : bet.place) - 1];
+    if (!slot?.settled) return;
+    settleBet(bet.id, slot.winnerId === VOID ? VOID : slot.winnerId === bet.targetA ? YES : NO);
   });
 }
 
@@ -195,10 +188,31 @@ function settleBet(betId, result) {
   } else {
     payHouseWin(bet);
   }
+  if (result === YES && bet.type === 'PLACE') rewardExactPlace(bet);
 
   checkRoundCompletion();
   commit();
   if (result !== VOID) scrollFeedToBottom();
+}
+
+/** Calling the exact place right pays a bonus; the third correct call (ever) quietly earns Prescient. */
+function rewardExactPlace(bet) {
+  const bettor = getPlayer(bet.bettorId);
+  const round = state.round.number;
+  const bonus = addCard(exactPlaceBonusCard(bet.label, EXACT_PLACE_BONUS, round), {
+    owner: bettor.id,
+    history: `Bonus for calling the exact place (Round ${round})`,
+  });
+  logEvent('gold', html`called the exact place! Bank minted <strong>${bonus.title} (+${EXACT_PLACE_BONUS} PT)</strong>`, { actorId: bettor.id });
+  toast(`🎯 ${bettor.name} called the exact place: +${EXACT_PLACE_BONUS} PT bonus!`, 'success');
+
+  const hits = [...state.pastBets, ...state.round.bets]
+    .filter((b) => b.type === 'PLACE' && b.bettorId === bettor.id && b.settled && b.outcome === YES).length;
+  const hasPrescient = state.cards.some((c) => c.templateKey === 'prescient' && c.originallyUnlockedBy === bettor.id);
+  if (hits < PRESCIENT_AFTER || hasPrescient) return;
+  const card = addCard(cardFromTemplate('prescient'), { owner: bettor.id, history: `Earned in Round ${round}` });
+  logEvent('gold', html`earned <strong>🔮 ${card.title} (${card.points} PT)</strong>! Saw that coming.`, { actorId: bettor.id });
+  toast(`🔮 ${bettor.name} earned ${card.title}!`, 'legendary');
 }
 
 function settleCounterBet(bet, result, fromRect) {

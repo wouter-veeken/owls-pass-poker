@@ -1,0 +1,43 @@
+/* Phone view (js/ui/mobile.js): bottom sheets and pickable card rows. */
+
+.m-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgb(var(--ink-rgb) / 0.55);
+}
+
+.m-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  max-height: 88%;
+  background: var(--surface-heart);
+  border-top: 3px solid var(--ink);
+  border-radius: 20px 20px 0 0;
+}
+
+.m-sheet-enter {
+  animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(32px); opacity: 0.6; }
+  to   { transform: none; opacity: 1; }
+}
+
+.m-tile-selected {
+  outline: 3px solid var(--green-forest);
+  outline-offset: -1px;
+  background: var(--green-pale) !important;
+}
+
+.m-thumb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

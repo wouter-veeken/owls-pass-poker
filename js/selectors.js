@@ -2,7 +2,8 @@
 
 import { now } from './core/clock.js';
 import { OWNER, PHASE, PODIUM_POSITIONS, READY_RATIO } from './config.js';
-import { betSignature, sumPoints } from './model.js';
+import { AWARDS, CARD_CATALOG, SETS, setMembers } from './data/catalog.js';
+import { betSignature, cardIdentity, setMultiplier, sumPoints } from './model.js';
 import { getCard, session, state, ui } from './state.js';
 
 export { getCard };
@@ -47,7 +48,44 @@ export const getAllOwnedCards = (playerId) => state.cards.filter((c) => cardHold
 export const getGhostedCards = (playerId) =>
   state.cards.filter((c) => c.originallyUnlockedBy === playerId && cardHolderId(c) !== playerId);
 
-export const getPlayerPoints = (playerId) => sumPoints(getAllOwnedCards(playerId));
+/* ---------- Sets ---------- */
+
+/** The set a card belongs to (looked up from the catalog, so set changes apply to existing cards). */
+export function cardSetKey(card) {
+  if (card.awardKey) return AWARDS.find((a) => a.key === card.awardKey)?.set ?? null;
+  return card.templateKey ? CARD_CATALOG[card.templateKey]?.set ?? null : null;
+}
+
+/** Per set the player has cards in: { [setKey]: { set, held, total, multiplier } }. Staked cards count. */
+export function getSetProgress(playerId) {
+  const heldBySet = {};
+  getAllOwnedCards(playerId).forEach((card) => {
+    const setKey = cardSetKey(card);
+    if (setKey) (heldBySet[setKey] ??= new Set()).add(cardIdentity(card));
+  });
+  return Object.fromEntries(Object.entries(heldBySet).map(([setKey, held]) => {
+    const total = setMembers(setKey).length;
+    return [setKey, { set: SETS[setKey], held: held.size, total, multiplier: setMultiplier(held.size, total) }];
+  }));
+}
+
+/** How many times a card's points count for whoever holds it right now. */
+export function cardMultiplier(card) {
+  const setKey = cardSetKey(card);
+  const holderId = cardHolderId(card);
+  if (!setKey || !getPlayer(holderId)) return 1;
+  return getSetProgress(holderId)[setKey]?.multiplier ?? 1;
+}
+
+/** Points including set multipliers. */
+export function getPlayerPoints(playerId) {
+  const progress = getSetProgress(playerId);
+  return getAllOwnedCards(playerId)
+    .reduce((sum, card) => sum + (card.points || 0) * (progress[cardSetKey(card)]?.multiplier ?? 1), 0);
+}
+
+/** Whether anyone has a card with this identity yet (memory cards stay secret until then). */
+export const isCardDiscovered = (identity) => state.cards.some((c) => cardIdentity(c) === identity);
 
 export function getCounterStage(betId) {
   const entry = ui.counterStaging[betId];
@@ -118,6 +156,18 @@ export function countPodiumVotes(slot) {
   });
   return counts;
 }
+
+/** "1st place" bets, and exact places the podium covers (2nd, 3rd), settle from the podium vote. */
+export const isPodiumDerivedBet = (bet) =>
+  bet.type === 'WINNER' || (bet.type === 'PLACE' && bet.place <= getActivePodiumPositions().length);
+
+export const getMyBet = () => state.round.bets.find((b) => b.bettorId === session.playerId);
+
+/** Whole seconds until betting closes, or null if the betting clock hasn't started yet. */
+export const betSecondsLeft = () =>
+  (state.round.betEndsAt ? Math.max(0, Math.ceil((state.round.betEndsAt - now()) / 1000)) : null);
+
+export const isBettingTimeUp = () => state.round.phase === PHASE.OPEN && Boolean(state.round.betEndsAt) && now() >= state.round.betEndsAt;
 
 /** Whole seconds until voting ends (0 when not voting). */
 export const voteSecondsLeft = () =>

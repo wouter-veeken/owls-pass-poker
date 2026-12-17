@@ -1,13 +1,14 @@
-// Card inspector, player album, Bounty Pile viewer, mobile leaderboard and bounty draft.
-// The album, Bounty Pile and leaderboard share the #player-modal shell.
+// Card inspector, player album, card collection, Bounty Pile viewer, mobile leaderboard and bounty draft.
+// The album, collection, Bounty Pile and leaderboard share the #player-modal shell.
 
 import { OWNER, PREVIEW_FILL_TARGET } from '../config.js';
 import { html } from '../core/html.js';
 import { getAvatar } from '../data/art.js';
-import { sumPoints } from '../model.js';
+import { CARD_CATALOG, getAward, SETS, setMembers } from '../data/catalog.js';
+import { awardCard, cardFromTemplate, cardIdentity, historyOf, makeCard, sumPoints } from '../model.js';
 import {
   cardHolderId, getAllOwnedCards, getBountyCards, getCard, getGhostedCards, getPlayer, getPlayerPoints, getRankedPlayers,
-  playerName,
+  getSetProgress, isCardDiscovered, playerName,
 } from '../selectors.js';
 import { session, state, ui } from '../state.js';
 import { isShared } from '../sync.js';
@@ -49,11 +50,17 @@ function ghostLabel(card) {
   return `Held by ${playerName(cardHolderId(card), 'Unknown')}`;
 }
 
+/** "🌙 Night Shift 2/4 ×2" chips for every set the player has cards in. */
+const setProgressChips = (playerId) => Object.values(getSetProgress(playerId)).map(({ set, held, total, multiplier }) => html`
+  <span class="font-display text-[9px] px-1.5 py-0.5 rounded border border-ink ${multiplier > 1 ? 'bg-gold' : 'bg-paper text-ink-warm'}"
+        title="${held} of ${total} ${set.name} cards">${set.icon} ${set.name} ${held}/${total}${multiplier > 1 ? ` ×${multiplier}` : ''}</span>`);
+
 export function openPlayerAlbum(playerId) {
   const player = getPlayer(playerId);
   if (!player) return;
   const owned = getAllOwnedCards(playerId);
   const ghosted = getGhostedCards(playerId);
+  const sets = setProgressChips(playerId);
 
   const header = html`
     <div class="flex items-center gap-3">
@@ -67,6 +74,7 @@ export function openPlayerAlbum(playerId) {
           <span class="font-display text-[9px] px-1.5 py-0.5 rounded border border-ink ${player.active ? 'bg-sage' : 'bg-rail text-ink-muted'}">${player.active ? 'ONLINE' : 'AWAY'}</span>
         </div>
         <p class="text-[11px] font-semibold text-ink-muted">${owned.length} held${ghosted.length > 0 ? ` • ${ghosted.length} lost in wagers` : ''} — click any card to inspect &amp; flip</p>
+        ${sets.length > 0 && html`<div class="flex flex-wrap gap-1 mt-1">${sets}</div>`}
       </div>
     </div>
     ${closeButton('player-modal', 'Close collection')}`;
@@ -91,6 +99,70 @@ export function openPlayerAlbum(playerId) {
     body = html`${ownedSection}${ghostSection}`;
   }
   showPlayerModal(header, body);
+}
+
+/* ---------- Card collection: every set and its cards ---------- */
+
+const isMemoryIdentity = (identity) => identity.startsWith('card:') && Boolean(CARD_CATALOG[identity.slice(5)]?.memory);
+
+/** On the LAN table, memory cards stay hidden until someone has one. Solo play shows everything. */
+const isSecret = (identity) => isShared() && isMemoryIdentity(identity) && !isCardDiscovered(identity);
+
+/** The card as it is in play, or a preview built from the catalog if nobody has it. */
+function collectionCard(identity) {
+  const inPlay = state.cards.find((c) => cardIdentity(c) === identity);
+  if (inPlay) return inPlay;
+  const [kind, key] = identity.split(':');
+  const fields = kind === 'award' ? awardCard(getAward(key)) : cardFromTemplate(key);
+  return makeCard(`collection-${kind}-${key}`, fields, {
+    owner: null,
+    history: historyOf(kind === 'award' ? 'Not awarded yet' : 'Not found yet'),
+  });
+}
+
+function whereIsIt(identity) {
+  const card = state.cards.find((c) => cardIdentity(c) === identity);
+  if (!card) return isMemoryIdentity(identity) ? 'Not found yet' : 'Not awarded yet';
+  if (card.currentOwnerId === OWNER.BOUNTY) return 'In the Bounty Pile';
+  return `Held by ${playerName(cardHolderId(card), 'someone')}`;
+}
+
+export function inspectCollectionCard(identity) {
+  if (!isSecret(identity)) inspectCard(collectionCard(identity));
+}
+
+export function openCardCollection() {
+  const mine = getSetProgress(session.playerId);
+  const header = html`
+    <div class="min-w-0">
+      <h3 id="player-modal-title" class="font-display text-sm font-bold text-ink">CARD COLLECTION</h3>
+      <p class="text-[11px] font-semibold text-ink-muted">Hold half of a set (rounded up) and its cards count ×2; the whole set counts ×4.</p>
+    </div>
+    ${closeButton('player-modal', 'Close card collection')}`;
+
+  const body = Object.entries(SETS).map(([setKey, set]) => {
+    const members = setMembers(setKey);
+    const half = Math.ceil(members.length / 2);
+    const progress = mine[setKey];
+    return html`
+      <section class="mb-7 last:mb-0">
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="font-display text-[11px] px-2 py-0.5 rounded-md bg-paper border-2 border-ink text-ink">${set.icon} ${set.name.toUpperCase()}</span>
+          <span class="text-[11px] font-semibold text-ink-muted">${members.length} cards · ${half} for ×2 · all ${members.length} for ×4</span>
+          ${progress && html`<span class="font-display text-[9px] px-1.5 py-0.5 rounded border border-ink ${progress.multiplier > 1 ? 'bg-gold' : 'bg-paper'}">You: ${progress.held}/${progress.total}${progress.multiplier > 1 ? ` ×${progress.multiplier}` : ''}</span>`}
+        </div>
+        <div class="flex flex-wrap justify-center sm:justify-start gap-5">
+          ${members.map((identity) => html`
+            <div class="flex flex-col items-center gap-1.5">
+              ${isSecret(identity)
+                ? html`<div class="card-placeholder" title="Not found yet">?</div>`
+                : html`<div class="cursor-pointer transition hover:-translate-y-1" data-action="inspect-collection" data-identity="${identity}">${cardHTML(collectionCard(identity), { size: 'md' })}</div>`}
+              <span class="text-[10px] font-semibold text-ink-muted">${whereIsIt(identity)}</span>
+            </div>`)}
+        </div>
+      </section>`;
+  });
+  showPlayerModal(header, html`${body}`);
 }
 
 /* ---------- Bounty Pile viewer ---------- */

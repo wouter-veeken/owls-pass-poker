@@ -13,7 +13,7 @@ import { lockRound, startNewRound, startVoting, toggleReady } from './game/round
 import { registerPlayer, signIn, signInByName, signOut, toggleAway } from './game/roster.js';
 import { clearAll, fillBountyPreview, fillHandPreview, loadDemo } from './game/table.js';
 import {
-  clearWagerStaging, confirmCounterBet, postStagedBet, unstageCounterCard, unstageWagerCard,
+  clearWagerStaging, confirmCounterBet, counterBet, postBet, unstageCounterCard, unstageWagerCard,
 } from './game/wagers.js';
 import { PHASE } from './config.js';
 import { session, state, ui } from './state.js';
@@ -22,11 +22,16 @@ import { getCurrentPlayer } from './selectors.js';
 import { hideAuthErrors, mustPickPlayer, openAuthModal, renderAuthModal, showAuthError } from './ui/auth-modal.js';
 import { byId, closeModal, closeTopModal, isModalOpen, openModal, toast } from './ui/dom.js';
 import {
-  flipInspectorCard, openBountyViewer, openCardInspector, openLeaderboardModal, openPlayerAlbum,
+  flipInspectorCard, inspectCollectionCard, openBountyViewer, openCardCollection, openCardInspector, openLeaderboardModal,
+  openPlayerAlbum,
 } from './ui/modals.js';
 import {
   openNominateModal, readNominationForm, selectAward, setNomPolarity, updateAwardConfirm, updateNomImagePreview,
 } from './ui/nominate-modal.js';
+import {
+  closeMobileSheet, openCounter, openMobileSheet, openSlip, quickStake, slipForm, toggleCurseRider, togglePickedCard,
+  updateCustomVerb, updateSlip,
+} from './ui/mobile.js';
 import { readBetForm, renderWagerMat, syncBetTypeFields } from './ui/panels.js';
 
 function setPlayerMenu(open) {
@@ -87,6 +92,8 @@ const CLICK_ACTIONS = {
   'flip-inspector': flipInspectorCard,
   'open-album': ({ playerId }) => openPlayerAlbum(playerId),
   'open-my-album': () => session.playerId && openPlayerAlbum(session.playerId),
+  'open-collection': openCardCollection,
+  'inspect-collection': ({ identity }) => inspectCollectionCard(identity),
   'bounty-filter': ({ filter }) => {
     ui.bountyFilter = filter;
     openBountyViewer();
@@ -112,12 +119,13 @@ const CLICK_ACTIONS = {
   'toggle-ready': move(toggleReady),
   'lock-round': move(lockRound),
   'end-match': move(startVoting),
-  'start-round': () => startRoundFromInput(),
+  'start-round': () => startRoundFrom('next-round-game-input'),
 
   // Wagers
   'post-bet': () => {
     const form = readBetForm();
-    runAction(() => postStagedBet(form));
+    const cardIds = [...ui.wagerStagingCardIds];
+    runAction(() => postBet(form, cardIds));
   },
   'clear-staging': clearWagerStaging,
   'unstage-wager': ({ cardId }) => unstageWagerCard(cardId),
@@ -155,6 +163,28 @@ const CLICK_ACTIONS = {
     ui.registerAvatarKey = avatar;
     renderAuthModal();
   },
+
+  // Phone view (js/ui/mobile.js)
+  'm-sheet': ({ sheet }) => openMobileSheet(sheet),
+  'm-close-sheet': closeMobileSheet,
+  'm-open-slip': openSlip,
+  'm-slip-set': ({ field, value }) => updateSlip({ [field]: value }),
+  'm-slip-step': ({ step }) => updateSlip({ step: Number(step) }),
+  'm-place-step': ({ delta }) => updateSlip({ place: ui.slip.place + Number(delta) }),
+  'm-quick-stake': ({ pts }) => quickStake(Number(pts)),
+  'm-pick-card': ({ card }) => togglePickedCard(card),
+  'm-place-bet': async () => {
+    const form = slipForm(ui.slip);
+    const cardIds = [...ui.slip.cards];
+    if (await runAction(() => postBet(form, cardIds))) closeMobileSheet();
+  },
+  'm-counter': ({ betId }) => openCounter(betId),
+  'm-toggle-curse': ({ card }) => toggleCurseRider(card),
+  'm-lock-counter': async () => {
+    const { betId, cards, curseId } = ui.counterDraft;
+    if (await runAction(() => counterBet(betId, [...cards], curseId))) closeMobileSheet();
+  },
+  'm-start-round': () => startRoundFrom('m-next-round-input'),
 };
 
 // element id -> handler(element)
@@ -168,13 +198,22 @@ const INPUT_HANDLERS = {
   'next-round-game-input': (el) => {
     ui.nextRoundName = el.value;
   },
+  'm-next-round-input': (el) => {
+    ui.nextRoundName = el.value;
+  },
+  'm-custom-verb': (el) => updateCustomVerb(el.value),
+};
+
+const syncBetForm = () => {
+  syncBetTypeFields();
+  renderWagerMat();
 };
 
 const CHANGE_HANDLERS = {
-  'bet-type-select': () => {
-    syncBetTypeFields();
-    renderWagerMat();
-  },
+  'bet-type-select': syncBetForm,
+  'bet-finish-select': syncBetForm,
+  'bet-verb-select': syncBetForm,
+  'bet-place-input': renderWagerMat,
   'bet-h2h-a': (el) => {
     byId('bet-target-a').value = el.value;
     renderWagerMat();
@@ -187,11 +226,12 @@ const CHANGE_HANDLERS = {
 const ENTER_HANDLERS = {
   'signin-name-input': submitSignIn,
   'register-name-input': submitRegistration,
-  'next-round-game-input': () => state.round.phase === PHASE.CLOSED && startRoundFromInput(),
+  'next-round-game-input': () => state.round.phase === PHASE.CLOSED && startRoundFrom('next-round-game-input'),
+  'm-next-round-input': () => state.round.phase === PHASE.CLOSED && startRoundFrom('m-next-round-input'),
 };
 
-function startRoundFromInput() {
-  const name = byId('next-round-game-input')?.value;
+function startRoundFrom(inputId) {
+  const name = byId(inputId)?.value;
   runAction(() => startNewRound(name));
 }
 
@@ -215,6 +255,9 @@ export function initActions() {
     }
     const el = event.target.closest('[data-action]');
     if (!el || el.matches(':disabled')) return;
+    // On the phone, choosing something from a sheet (an album, Nominate, …) closes the sheet first.
+    const { action } = el.dataset;
+    if (el.closest('.m-sheet') && !action.startsWith('m-') && action !== 'inspect-card') closeMobileSheet();
     CLICK_ACTIONS[el.dataset.action]?.(el.dataset);
   });
 
@@ -223,6 +266,10 @@ export function initActions() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       setPlayerMenu(false);
+      if (ui.mobileSheet && !document.querySelector('.fixed.inset-0:not(.hidden)[role="dialog"], .fixed.inset-0:not(.hidden)[role="alertdialog"]')) {
+        closeMobileSheet();
+        return;
+      }
       if (!(isModalOpen('auth-modal') && mustPickPlayer())) closeTopModal();
     }
     else if (event.key === 'Enter') ENTER_HANDLERS[event.target.id]?.(event.target);

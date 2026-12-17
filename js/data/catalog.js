@@ -3,11 +3,22 @@
 // (see model.js: cardFromTemplate). Curse templates get their trigger text from curseTrigger().
 
 const STARTER_TRIGGER = 'Starter deck: dealt to every player who joins the table.';
+const MEMORY_TRIGGER = 'Memory card from the Ghost of Hans’s secret deck.';
+
+// Sets: hold at least half of a set's cards (rounded up) and each of them counts double; hold the
+// whole set and each counts four times. Cards join a set through their `set` field (awards too).
+export const SETS = {
+  legendary_plays: { name: 'Legendary Plays', short: 'Legendary Plays', icon: '🏆' },
+  night_shift: { name: 'Night Shift', short: 'Night Shift', icon: '🌙' },
+  are_we_cooked: { name: 'Are we cooked?', short: 'Are we cooked?', icon: '🔥' },
+  geeks_r_us: { name: 'Geeks ’r Us', short: 'Geeks ’r Us', icon: '💾' },
+  random_access_memories: { name: 'Random Access Memories', short: 'RAM', icon: '📼' },
+};
 
 export const CARD_CATALOG = {
   // Starter deck (see STARTER_HAND)
   babi_pangang_spek: {
-    title: 'Babi Pangang Spek', points: 1, category: 'Starter', artKey: 'babi_spek',
+    title: 'Babi Pangang Spek', points: 3, category: 'Starter', artKey: 'babi_spek',
     trigger: STARTER_TRIGGER,
     lore: '"Don’t forget."',
   },
@@ -17,9 +28,49 @@ export const CARD_CATALOG = {
     lore: '"Anyone going downstairs? No? Never mind."',
   },
   blue_screen_of_death: {
-    title: 'Blue Screen of Death', points: 1, category: 'Starter', artKey: 'blue_screen',
+    title: 'Blue Screen of Death', points: 2, category: 'Starter', artKey: 'blue_screen',
     trigger: STARTER_TRIGGER,
     lore: '"It worked fine at home."',
+  },
+
+  // Memory cards: the Ghost of Hans's secret deck. Unique, and the only cards with effects.
+  // (Effects are described here; they start working once the Ghost of Hans is in the game.)
+  facing_worlds: {
+    title: 'Facing Worlds', points: 4, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'facing_worlds',
+    trigger: MEMORY_TRIGGER,
+    effect: 'Capture the Flag: once, when you win a bet, also take the most valuable card from the Bounty Pile. Then this card returns to the Bounty Pile, like a flag returning to base.',
+    lore: '"It’s not a LAN until someone says: Facing Worlds?"',
+  },
+  frozen_pond: {
+    title: 'Frozen Pond', points: 4, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'frozen_pond',
+    trigger: MEMORY_TRIGGER,
+    effect: 'Once: when a bet with this card in the stake loses, the whole stake comes back. Then this card melts into the Bounty Pile.',
+    lore: '"He didn’t fall in. We’re still disappointed."',
+  },
+  saturday_run: {
+    title: 'Saturday Run', points: 3, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'saturday_run',
+    trigger: MEMORY_TRIGGER,
+    effect: 'Runner’s high: while you hold this card, every bet you win pays 1 PT extra.',
+    lore: '"5 km before breakfast. The rest of us watched from the window."',
+  },
+  those_damn_dogs: {
+    title: 'Those Damn Dogs', points: 4, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'those_damn_dogs',
+    trigger: MEMORY_TRIGGER,
+    effect: 'Once: when you win a 1v1 with this card in your stake, also take a random card from your opponent’s hand. Then the dogs run off into the Bounty Pile.',
+    lore: '"Dat doet-ie normaal nooit!"',
+  },
+  the_keet_years: {
+    title: 'The Keet Years', points: 2, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'the_keet',
+    trigger: MEMORY_TRIGGER,
+    effect: 'Vintage: gains 1 PT at the end of every round you hold it without staking it.',
+    lore: '"Before Ulenpas, there was the keet."',
+  },
+
+  // Automatic cards: earned by what you do, not handed out. Secret ones aren't mentioned anywhere until earned.
+  prescient: {
+    title: 'Prescient', points: 3, category: 'Achievement', artKey: 'prescient', secret: true,
+    trigger: 'Called it exactly. Three times.',
+    lore: '"Saw that coming."',
   },
 
   // IRL lore
@@ -136,57 +187,57 @@ export const PREVIEW_POOL = [
 // An award mints a purple/gold holo worth `points`; a `curse` award mints a vote-scaled curse (-1 to -3 PT).
 export const AWARDS = [
   {
-    key: 'all_round_mvp', title: 'All-Round MVP', points: 10, badge: 'WEEKEND HERO', artKey: 'leg_mvp',
+    key: 'all_round_mvp', set: 'legendary_plays', title: 'All-Round MVP', points: 10, badge: 'WEEKEND HERO', artKey: 'leg_mvp',
     achievement: 'Hero of the weekend, on and off the screen',
     lore: '"Carried the team, the vibe and the groceries."',
   },
   {
-    key: 'living_legend', title: 'Absolute Cinema', points: 10, badge: 'GREATEST PLAY', artKey: 'absolute_cinema',
+    key: 'living_legend', set: 'legendary_plays', title: 'Absolute Cinema', points: 10, badge: 'GREATEST PLAY', artKey: 'absolute_cinema',
     achievement: 'Most legendary in-game moment',
     lore: '"Clip it. Frame it. Retire the jersey."',
   },
   {
-    key: 'vampire', title: 'Vampire', points: 5, badge: 'LAST TO BED', artKey: 'vampire',
+    key: 'vampire', set: 'night_shift', title: 'Vampire', points: 5, badge: 'LAST TO BED', artKey: 'vampire',
     achievement: 'Always last to bed',
     lore: '"I’ll sleep when the server goes down."',
   },
   {
-    key: 'pils_king', title: 'Prince of Pils', points: 5, badge: 'MOST BEERS', artKey: 'pils_king',
+    key: 'pils_king', set: 'night_shift', title: 'Prince of Pils', points: 5, badge: 'MOST BEERS', artKey: 'pils_king',
     achievement: 'Downed the most beer',
     lore: '"Building his castle, one can at a time."',
   },
   {
-    key: 'foul_owl', title: 'Foul Owl', points: 5, badge: 'DIRTIEST JOKE', artKey: 'foul_owl',
+    key: 'foul_owl', set: 'night_shift', title: 'Foul Owl', points: 5, badge: 'DIRTIEST JOKE', artKey: 'foul_owl',
     achievement: 'Told the dirtiest joke',
     lore: '"You kiss your mother with that mouth?"',
   },
   {
-    key: 'mister_mom', title: 'Mister Mom', points: 5, badge: 'CREW CARETAKER', artKey: 'leg_mom',
+    key: 'mister_mom', set: 'are_we_cooked', title: 'Mister Mom', points: 5, badge: 'CREW CARETAKER', artKey: 'leg_mom',
     achievement: 'Biggest contribution to the household',
     lore: '"Did you eat? Did you drink water? Whose plate is this?"',
   },
   {
-    key: 'kitchen_princess', title: 'Kitchen Princess', points: 5, badge: 'BEST MEAL', artKey: 'kitchen_princess',
+    key: 'kitchen_princess', set: 'are_we_cooked', title: 'Kitchen Princess', points: 5, badge: 'BEST MEAL', artKey: 'kitchen_princess',
     achievement: 'Cooked the best meal of the weekend',
     lore: '"Seconds are mandatory."',
   },
   {
-    key: 'stair_master', title: 'Stair Master', points: 3, badge: 'BEER RUNNER', artKey: 'stair_master',
+    key: 'stair_master', set: 'night_shift', title: 'Stair Master', points: 3, badge: 'BEER RUNNER', artKey: 'stair_master',
     achievement: 'Fetched the most beer for others',
     lore: '"Since you’re going downstairs anyway…"',
   },
   {
-    key: 'tech_support', title: 'Tech Support', points: 3, badge: 'HELPDESK', artKey: 'tech_support',
+    key: 'tech_support', set: 'geeks_r_us', title: 'Tech Support', points: 3, badge: 'HELPDESK', artKey: 'tech_support',
     achievement: 'Gave the most tech support to others',
     lore: '"This call may be recorded for quality and training purposes."',
   },
   {
-    key: 'captain_seedbeard', title: 'Captain Seedbeard', points: 3, badge: 'SHARING IS CARING', artKey: 'captain_seedbeard',
+    key: 'captain_seedbeard', set: 'geeks_r_us', title: 'Captain Seedbeard', points: 3, badge: 'SHARING IS CARING', artKey: 'captain_seedbeard',
     achievement: 'Supplied others with warez',
     lore: '"Yarrr."',
   },
   {
-    key: 'backstabber', title: 'Backstabber', points: 3, badge: 'MEANEST TROLL', artKey: 'backstabber',
+    key: 'backstabber', set: 'legendary_plays', title: 'Backstabber', points: 3, badge: 'MEANEST TROLL', artKey: 'backstabber',
     achievement: 'Pulled the meanest in-game troll or backstab',
     lore: '"It’s not about the winning. It’s about the making you lose."',
   },
@@ -198,3 +249,11 @@ export const AWARDS = [
 ];
 
 export const getAward = (key) => AWARDS.find((a) => a.key === key);
+
+/** Identities of all cards in a set ('award:<key>' or 'card:<catalog key>'). */
+export function setMembers(setKey) {
+  return [
+    ...AWARDS.filter((a) => a.set === setKey).map((a) => `award:${a.key}`),
+    ...Object.entries(CARD_CATALOG).filter(([, t]) => t.set === setKey).map(([key]) => `card:${key}`),
+  ];
+}

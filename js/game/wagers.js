@@ -3,7 +3,7 @@
 
 import { PHASE } from '../config.js';
 import { html } from '../core/html.js';
-import { createBet, isCurseCard } from '../model.js';
+import { createBet, isCurseCard, sumPoints } from '../model.js';
 import {
   canCounterBet, getBet, getCard, getCounterStage, getPlayer, hasPlayerBet, hasPlayerCountered, isDuplicateRoundBet,
   playerName, sumCardPoints,
@@ -11,6 +11,7 @@ import {
 import { clearStaging, logEvent, nextId, pushFeedEvent, session, stakeCards, state, ui } from '../state.js';
 import { scrollFeedToBottom, toast } from '../ui/dom.js';
 import { commit, renderAll } from '../ui/render.js';
+import { startBettingClock } from './round.js';
 
 /* ---------- Staging ---------- */
 
@@ -55,20 +56,30 @@ export function clearWagerStaging() {
   renderAll();
 }
 
-/** form: { type, targetA, targetB, verb } from the bet controls. */
-export function postStagedBet(form) {
+/** Cards this player holds right now (not staked), optionally only positive ones. */
+const ownCards = (ids, { positiveOnly = false } = {}) =>
+  ids.map(getCard).filter((card) => card && card.currentOwnerId === session.playerId && (!positiveOnly || !isCurseCard(card)));
+
+/**
+ * Places this player's one bet of the round.
+ * form: { type: 'WINNER' | 'LAST' | 'PLACE' | 'H2H', targetA, targetB, verb, place }; cardIds: the stake.
+ * Returns true when the bet was placed. Bets are final.
+ */
+export function postBet(form, cardIds) {
   const me = session.playerId;
   if (state.round.phase !== PHASE.OPEN) return toast('Round is already locked!', 'warn');
   if (hasPlayerBet(me)) return toast('You already placed your 1 bet for this round!', 'warn');
-  if (ui.wagerStagingCardIds.length === 0) return;
+  const stake = ownCards(cardIds, { positiveOnly: true });
+  if (stake.length === 0) return toast('Pick at least one card to stake.', 'warn');
   if (form.type === 'H2H' && form.targetA === form.targetB) return toast('Pick two different players for Head-to-Head!', 'warn');
+  if (form.type === 'H2H' && !(form.verb || '').trim()) return toast('Type a verb for your head-to-head.', 'warn');
   if (isDuplicateRoundBet(form)) {
     toast("Someone's already betting this!", 'warn');
     renderAll();
-    return;
+    return false;
   }
 
-  const stakedCardIds = [...ui.wagerStagingCardIds];
+  const stakedCardIds = stake.map((c) => c.id);
   const bet = createBet(
     { id: nextId('bet'), bettorId: me, ...form, stakedCardIds, points: sumCardPoints(stakedCardIds) },
     (id) => playerName(id, id),
@@ -76,11 +87,13 @@ export function postStagedBet(form) {
   stakeCards(stakedCardIds, me);
   state.round.bets.push(bet);
   ui.wagerStagingCardIds = [];
+  startBettingClock();
 
   pushFeedEvent({ kind: 'BET', betId: bet.id });
   toast(`Posted ${bet.points} PT bet: ${bet.label}`, 'success');
   commit();
   scrollFeedToBottom();
+  return true;
 }
 
 /* ---------- Counter-bets ---------- */
@@ -128,25 +141,39 @@ export function unstageCounterCard(betId, cardId) {
   renderAll();
 }
 
-export function confirmCounterBet(betId) {
+/**
+ * Turns someone's bet into a 1v1: positiveIds must match the bet's points; curseId is an optional curse rider.
+ * Returns true when the counter-bet was placed.
+ */
+export function counterBet(betId, positiveIds, curseId = null) {
   const bet = getBet(betId);
-  const stage = getCounterStage(betId);
   const me = session.playerId;
-  if (!bet || bet.counter || stage.positiveIds.length === 0) return;
+  if (!bet || bet.counter || bet.settled || state.round.phase !== PHASE.OPEN) return toast('That bet can’t be countered anymore.', 'warn');
+  if (bet.bettorId === me) return toast('You cannot counter your own bet!', 'warn');
   if (hasPlayerCountered(me)) return toast('You already placed your 1 counter-bet for this round!', 'warn');
-  const staged = sumCardPoints(stage.positiveIds);
+  const stake = ownCards(positiveIds, { positiveOnly: true });
+  const staged = sumPoints(stake);
   if (staged < bet.points) return toast(`Stake at least ${bet.points} PT in positive cards to counter!`, 'warn');
+  const curse = curseId ? ownCards([curseId]).find(isCurseCard) : null;
 
-  stakeCards([...stage.positiveIds, ...(stage.curseId ? [stage.curseId] : [])], me);
-  bet.counter = { challengerId: me, stakedCardIds: [...stage.positiveIds], curseCardId: stage.curseId, points: staged };
+  const stakeIds = stake.map((c) => c.id);
+  stakeCards([...stakeIds, ...(curse ? [curse.id] : [])], me);
+  bet.counter = { challengerId: me, stakedCardIds: stakeIds, curseCardId: curse?.id ?? null, points: staged };
   ui.counterStaging = {};
 
   const bettor = getPlayer(bet.bettorId);
-  logEvent('orange', html`countered <strong>${bettor.name}</strong> for <strong>${staged} PT${stage.curseId ? ' + ☠ curse rider' : ''}</strong>!`, {
+  logEvent('orange', html`countered <strong>${bettor.name}</strong> for <strong>${staged} PT${curse ? ' + ☠ curse rider' : ''}</strong>!`, {
     actorId: me,
     potPts: bet.points + staged,
   });
   toast(`1v1 Locked! ${playerName(me)} vs ${bettor.name}`, 'warn');
   commit();
   scrollFeedToBottom();
+  return true;
+}
+
+/** The betting mat on the computer: counter with the cards staged on that bet. */
+export function confirmCounterBet(betId) {
+  const stage = getCounterStage(betId);
+  return counterBet(betId, stage.positiveIds, stage.curseId);
 }

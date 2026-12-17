@@ -1,11 +1,12 @@
 // Game rules, timings and enumerations shared across modules.
 
 export const STORAGE_KEY = 'owls_pass_poker_v1';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export const AWAY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes out of focus -> Away
 export const PRESENCE_POLL_MS = 15_000; // fallback check when background timers are throttled
 export const VOTE_DURATION_S = 60;
+export const BET_DURATION_S = 120; // betting closes this long after the round's first bet or ready-up
 export const VOTE_URGENT_S = 15;
 export const READY_RATIO = 0.75; // share of active players that must Ready up to auto-lock
 export const PREVIEW_FILL_TARGET = 50;
@@ -30,30 +31,37 @@ export const OUTCOME = Object.freeze({
   VOID: 'VOID',
 });
 
-export const DEFAULT_H2H_VERB = 'owns';
+// Head-to-head verbs to pick from; players can also type their own.
+export const H2H_VERBS = ['owns', 'beats', 'melee-kills', 'dominates'];
+export const DEFAULT_H2H_VERB = H2H_VERBS[0];
 
-// label: shown on the bet; question: asked during resolution.
-// podiumDerived bets settle automatically from the podium vote.
+/** 1st, 2nd, 3rd, 4th, … 11th, 12th, 13th, … 21st. */
+export const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+
+// Two kinds of bet: Finish (WINNER = 1st, LAST, PLACE = an exact place from 2nd) and Head-to-head (H2H).
+// label: shown on the bet; question: asked during resolution if the podium vote doesn't settle it.
 export const BET_TYPES = {
   WINNER: {
-    label: (a) => `${a} finishes 1st Place`,
-    question: (a) => `${a} finishes 1st place—true?`,
-    podiumDerived: true,
+    label: (a) => `${a} finishes 1st`,
+    question: (a) => `Did ${a} finish 1st?`,
   },
-  PODIUM: {
-    label: (a) => `${a} finishes Top 2`,
-    question: (a) => `${a} finishes in the Top 2—true?`,
-    podiumDerived: true,
+  LAST: {
+    label: (a) => `${a} finishes last`,
+    question: (a) => `Did ${a} finish last?`,
+  },
+  PLACE: {
+    label: (a, b, verb, place) => `${a} finishes ${ordinal(place)}`,
+    question: (a, b, verb, place) => `Did ${a} finish ${ordinal(place)}?`,
   },
   H2H: {
     label: (a, b, verb) => `${a} ${verb} ${b}`,
-    question: (a, b, verb) => `${a} ${verb} ${b}—true?`,
-  },
-  LAST: {
-    label: (a) => `${a} finishes Dead Last`,
-    question: (a) => `Did ${a} finish dead last?`,
+    question: (a, b, verb) => `${a} ${verb} ${b}: true?`,
   },
 };
+
+export const MIN_EXACT_PLACE = 2; // 1st has its own option
+export const EXACT_PLACE_BONUS = 2; // PT for calling the exact place right
+export const PRESCIENT_AFTER = 3; // correct exact-place calls that earn the Prescient card
 
 export const PODIUM_POSITIONS = [
   { key: 'first',  pts: 3, label: '1st Place', shortLabel: '1ST', medal: '🥇', artKey: 'podium_1st', bg: 'bg-gold-light', badgeBg: 'bg-gold', text: 'text-[#8a5a36]' },

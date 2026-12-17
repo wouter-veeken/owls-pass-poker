@@ -112,6 +112,33 @@
   background-size: 64px 64px;
 }
 
+/* Memory cards (the Ghost of Hans's deck): warm, faded card stock, like an old photo */
+.tcg-card-scene.is-memory .tcg-card-front {
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 55%, rgb(138 90 54 / 0.22) 100%),
+    linear-gradient(155deg, #f3e7cf 0%, #dcc49b 100%);
+  box-shadow:
+    var(--face-shadow) var(--face-shadow) 0 var(--ink),
+    inset 0 0 0 var(--face-ring) rgb(138 90 54 / 0.55);
+}
+
+/* An undiscovered card in the collection overview */
+.card-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--card-w);
+  height: var(--card-h);
+  border: 2px dashed rgb(var(--ink-rgb) / 0.45);
+  border-radius: 10px;
+  background: repeating-linear-gradient(135deg, var(--brown-soft) 0 8px, #e8dbc3 8px 16px);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  color: rgb(var(--ink-rgb) / 0.45);
+}
+
 /* Foil finishes: Silver Star Holo (unanimous 5 PT) and purple/gold Legendary */
 .tcg-card-scene.is-holo {
   --foil-ring: rgb(255 255 255 / 0.95);

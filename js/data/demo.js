@@ -66,6 +66,17 @@ export function buildDemoSnapshot() {
     card('d-c18', 'blue_shell_magnet', OWNER.BOUNTY, {
       origin: 'bas', timesWagered: 1, history: ['Unlocked by Bas', 'Forfeited to Bounty Pile (Round 2 House Bet)'],
     }),
+    // Night Shift: Wouter holds 2 of 4, so both count double.
+    makeCard('d-c19', awardCard(getAward('vampire')), {
+      owner: 'wouter', history: historyOf('Crowned One-Off Legendary (5 PT Purple/Gold Holo) for Wouter (Round 1)'),
+    }),
+    makeCard('d-c20', awardCard(getAward('pils_king')), {
+      owner: 'wouter', history: historyOf('Crowned One-Off Legendary (5 PT Purple/Gold Holo) for Wouter (Round 2)'),
+    }),
+    // Memory cards from the Ghost of Hans's deck (Saturday Run and The Keet Years are still undiscovered).
+    card('d-c21', 'frozen_pond', 'bas', { history: ['Revealed in the demo'] }),
+    card('d-c22', 'those_damn_dogs', 'dave', { history: ['Revealed in the demo'] }),
+    card('d-c23', 'facing_worlds', OWNER.BOUNTY, { origin: 'johnny', history: ['Revealed in the demo', 'Forfeited to Bounty Pile (Round 2 House Bet)'] }),
   ];
 
   const round = {
@@ -92,9 +103,9 @@ export function buildDemoSnapshot() {
 
   const feed = [
     ['19:15', { kind: 'ROUND_START', roundNum: 1, gameName: 'Trackmania: Cup of the Night — Round 1' }],
-    ['19:17', { kind: 'LOG', tone: 'brown', actorId: 'wouter', text: 'placed a <strong>2 PT</strong> bet: <em>"Wouter finishes 1st Place"</em> (staked Router Whisperer)' }],
+    ['19:17', { kind: 'LOG', tone: 'brown', actorId: 'wouter', text: 'placed a <strong>2 PT</strong> bet: <em>"Wouter finishes 1st"</em> (staked Router Whisperer)' }],
     ['19:18', potLog('johnny', 'countered <strong>Wouter</strong> for <strong>2 PT</strong>!', 4)],
-    ['19:19', { kind: 'LOG', tone: 'brown', actorId: 'bram', text: 'placed a <strong>2 PT</strong> house bet: <em>"Bram finishes Top 2"</em> (staked Master Troll)' }],
+    ['19:19', { kind: 'LOG', tone: 'brown', actorId: 'bram', text: 'placed a <strong>2 PT</strong> house bet: <em>"Bram finishes 2nd"</em> (staked Master Troll)' }],
     ['19:20', { kind: 'LOG', tone: 'gold', icon: '🔒', text: '<strong>Round 1 Locked</strong> (4/5 Ready — Match Live!)' }],
     ['19:28', { kind: 'LOG', tone: 'gold', actorId: 'johnny', text: 'claimed 🥇 <strong>1st Place</strong>! Minted <strong>R1 1st Place (+3 PT)</strong>' }],
     ['19:28', { kind: 'LOG', tone: 'green', actorId: 'johnny', text: 'won 1v1 vs. <strong>Wouter</strong> and stole <strong>Router Whisperer</strong>! <strong>Johnny earns +2 PT</strong>' }],

@@ -9,3 +9,6 @@ export const now = () => Date.now() + offsetMs;
 export function syncWithServerTime(serverTime) {
   if (Number.isFinite(serverTime)) offsetMs = serverTime - Date.now();
 }
+
+/** 107 -> "1:47" */
+export const formatClock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

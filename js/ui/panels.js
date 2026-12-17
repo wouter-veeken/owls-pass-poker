@@ -1,11 +1,12 @@
 // Header (signed-in badge, presence), left rail (leaderboard, Bounty Pile),
 // round header and the betting mat.
 
-import { PHASE, VOTE_URGENT_S } from '../config.js';
+import { H2H_VERBS, PHASE, VOTE_URGENT_S } from '../config.js';
+import { formatClock } from '../core/clock.js';
 import { html } from '../core/html.js';
-import { normalizeVerb, plural, sumPoints } from '../model.js';
+import { plural, sumPoints } from '../model.js';
 import {
-  getBountyCards, getCards, getCurrentPlayer, getPlayerPoints, getRankedPlayers, getReadyStatus, hasPlayerBet,
+  betSecondsLeft, getBountyCards, getCards, getCurrentPlayer, getPlayerPoints, getRankedPlayers, getReadyStatus, hasPlayerBet,
   isDuplicateRoundBet, voteSecondsLeft,
 } from '../selectors.js';
 import { session, state, ui } from '../state.js';
@@ -125,10 +126,17 @@ function roundHeaderContent(r) {
       const { readyCount, needed } = getReadyStatus();
       const isMeReady = r.readyPlayerIds.includes(session.playerId);
       const isAway = getCurrentPlayer()?.active === false;
+      const betLeft = betSecondsLeft();
       return {
         badge: PHASE_BADGE.OPEN,
-        subtitle: `Bets open — 1 bet + 1 counter-bet per player (${readyCount}/${needed} ready to lock)`,
+        subtitle: betLeft === null
+          ? `Bets open — the 2-minute betting clock starts at the first bet or ready-up (${readyCount}/${needed} ready to lock)`
+          : `Bets open — 1 bet + 1 counter-bet per player (${readyCount}/${needed} ready to lock)`,
         controls: html`
+          ${betLeft !== null && html`
+            <span class="font-display text-[10px] px-2.5 py-1.5 rounded-xl border-2 border-ink bg-paper" title="Betting closes when this runs out">
+              ⏱ <span data-countdown="bet">${formatClock(betLeft)}</span>
+            </span>`}
           <button type="button" data-action="toggle-ready" ${isAway ? 'disabled' : ''} title="${isAway ? 'You’re away. Set yourself online to ready up.' : ''}"
                   class="px-btn px-2.5 py-1.5 rounded-xl font-display text-[10px] ${isMeReady ? 'bg-sage' : 'bg-paper'} text-ink">
             ${isMeReady ? '✓ READY' : 'READY UP'} (${readyCount}/${needed})
@@ -182,23 +190,29 @@ export function renderRoundHeader() {
 
 /* ---------- Betting mat ---------- */
 
-/** Current values of the bet form. */
+/** Current values of the bet form, as { type, targetA, targetB, verb, place }. */
 export function readBetForm() {
-  const type = byId('bet-type-select').value;
-  return {
-    type,
-    targetA: type === 'H2H' ? byId('bet-h2h-a').value : byId('bet-target-a').value,
-    targetB: byId('bet-target-b').value,
-    verb: normalizeVerb(byId('bet-h2h-verb').value),
-  };
+  if (byId('bet-type-select').value === 'H2H') {
+    const verb = byId('bet-verb-select').value;
+    return {
+      type: 'H2H',
+      targetA: byId('bet-h2h-a').value,
+      targetB: byId('bet-target-b').value,
+      verb: verb === 'custom' ? byId('bet-h2h-verb').value.trim() : verb,
+    };
+  }
+  const type = byId('bet-finish-select').value;
+  return { type, targetA: byId('bet-target-a').value, place: type === 'PLACE' ? Number(byId('bet-place-input').value) : null };
 }
 
-/** H2H bets use a "Name1 verb Name2" row; the other types use a single target. */
+/** Shows the fields for the chosen bet type (Finish or Head-to-head) and its options. */
 export function syncBetTypeFields() {
   const isH2H = byId('bet-type-select').value === 'H2H';
-  byId('bet-target-b-wrap').classList.toggle('hidden', !isH2H);
-  byId('bet-target-a').classList.toggle('hidden', isH2H);
-  if (isH2H) byId('bet-h2h-a').value = byId('bet-target-a').value;
+  byId('bet-finish-fields').classList.toggle('hidden', isH2H);
+  byId('bet-h2h-fields').classList.toggle('hidden', !isH2H);
+  byId('bet-place-input').classList.toggle('hidden', byId('bet-finish-select').value !== 'PLACE');
+  byId('bet-h2h-verb').classList.toggle('hidden', byId('bet-verb-select').value !== 'custom');
+  if (isH2H && !byId('bet-h2h-a').value) byId('bet-h2h-a').value = byId('bet-target-a').value;
 }
 
 export function populateBetTargets(resetToCurrentPlayer = false) {
@@ -216,6 +230,10 @@ export function populateBetTargets(resetToCurrentPlayer = false) {
 
   selA.value = hasPlayer(prevA) ? prevA : session.playerId;
   selH2HA.value = selA.value;
+  const verbs = byId('bet-verb-select');
+  if (!verbs.options.length) {
+    verbs.innerHTML = html`${H2H_VERBS.map((v) => html`<option value="${v}">${v}</option>`)}<option value="custom">Your own…</option>`;
+  }
   if (hasPlayer(prevB) && prevB !== selA.value) {
     selB.value = prevB;
   } else {
