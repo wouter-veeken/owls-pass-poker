@@ -4,6 +4,7 @@
 
 const STARTER_TRIGGER = 'Starter deck: dealt to every player who joins the table.';
 const MEMORY_TRIGGER = 'Memory card from the Ghost of Xaverius’s secret deck.';
+const ROUND_CARD_TRIGGER = 'Dealt to every active player at the start of a round.';
 
 // Sets: hold at least half of a set's cards (rounded up) and each of them counts double; hold the
 // whole set and each counts four times. Cards join a set through their `set` field (awards too).
@@ -13,6 +14,8 @@ export const SETS = {
   are_we_cooked: { name: 'Chopped ’n cooked', short: 'Chopped ’n cooked', icon: '🔥' },
   geeks_r_us: { name: 'Geeks ’r Us', short: 'Geeks ’r Us', icon: '💾' },
   random_access_memories: { name: 'Random Access Memories', short: 'RAM', icon: '📼' },
+  // Round cards come from an endless deck, so everyone would complete this set: no set bonus.
+  occupational_hazards: { name: 'Occupational Hazards', short: 'Hazards', icon: '⚠️', noBonus: true },
 };
 
 export const CARD_CATALOG = {
@@ -64,6 +67,28 @@ export const CARD_CATALOG = {
     trigger: MEMORY_TRIGGER,
     effect: 'Use it or lose it: +1 PT at the end of every round it was staked, −1 PT at the end of every round its owner kept it out of the stake (never below 1 PT).',
     lore: '"Before Ulenpas, there was the keet."',
+  },
+
+  // Round cards: every active player gets one at the start of each round, drawn from an endless deck (see dealRoundCards).
+  eye_bleach: {
+    title: 'Eye Bleach', points: 1, category: 'Round Card', set: 'occupational_hazards', artKey: 'eye_bleach',
+    trigger: ROUND_CARD_TRIGGER,
+    lore: '"What’s been seen on a 100-inch projector can’t be unseen."',
+  },
+  courtesy_flush: {
+    title: 'Courtesy Flush', points: 1, category: 'Round Card', set: 'occupational_hazards', artKey: 'courtesy_flush',
+    trigger: ROUND_CARD_TRIGGER,
+    lore: '"Whoever was in here last: we know. We all know."',
+  },
+  chainsaw_lullaby: {
+    title: 'Chainsaw Lullaby', points: 1, category: 'Round Card', set: 'occupational_hazards', artKey: 'chainsaw_lullaby',
+    trigger: ROUND_CARD_TRIGGER,
+    lore: '"Somewhere between a lawnmower and a dying walrus."',
+  },
+  dropshot: {
+    title: 'Dropshot', points: 1, category: 'Round Card', set: 'occupational_hazards', artKey: 'dropshot',
+    trigger: ROUND_CARD_TRIGGER,
+    lore: '"Tastes like licorice and bad decisions."',
   },
 
   // Automatic cards: earned by what you do, not handed out. Secret ones aren't mentioned anywhere until earned.
@@ -173,6 +198,9 @@ export const CARD_CATALOG = {
 };
 
 export const STARTER_HAND = ['babi_pangang_spek', 'lukewarm_beer', 'blue_screen_of_death'];
+
+/** The endless deck that round cards are drawn from. */
+export const ROUND_CARD_DECK = ['eye_bleach', 'courtesy_flush', 'chainsaw_lullaby', 'dropshot'];
 
 // Cycled through when filling a hand or the Bounty Pile with +50 preview cards.
 export const PREVIEW_POOL = [

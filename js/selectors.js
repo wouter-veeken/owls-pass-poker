@@ -81,7 +81,7 @@ export function getSetProgress(playerId) {
   });
   return Object.fromEntries(Object.entries(heldBySet).map(([setKey, held]) => {
     const total = setMembers(setKey).length;
-    return [setKey, { set: SETS[setKey], held: held.size, total, multiplier: setMultiplier(held.size, total) }];
+    return [setKey, { set: SETS[setKey], held: held.size, total, multiplier: SETS[setKey].noBonus ? 1 : setMultiplier(held.size, total) }];
   }));
 }
 

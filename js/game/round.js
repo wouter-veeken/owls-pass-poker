@@ -2,10 +2,11 @@
 
 import { BET_DURATION_S, PHASE, VOTE_DURATION_S } from '../config.js';
 import { now } from '../core/clock.js';
-import { html } from '../core/html.js';
-import { createRound, suggestNextRoundName } from '../model.js';
-import { getCurrentPlayer, getReadyStatus, isBettingTimeUp } from '../selectors.js';
-import { clearStaging, logEvent, pushFeedEvent, state, ui } from '../state.js';
+import { html, raw } from '../core/html.js';
+import { ROUND_CARD_DECK } from '../data/catalog.js';
+import { cardFromTemplate, createRound, suggestNextRoundName } from '../model.js';
+import { getCurrentPlayer, getReadyStatus, isBettingTimeUp, isInactive } from '../selectors.js';
+import { addCard, clearStaging, logEvent, pushFeedEvent, session, state, ui } from '../state.js';
 import { openAuthModal } from '../ui/auth-modal.js';
 import { scrollFeedToBottom, toast } from '../ui/dom.js';
 import { commit } from '../ui/render.js';
@@ -82,7 +83,26 @@ export function startNewRound(name = state.nextRoundDraftName) {
   state.round = createRound(nextNum, roundName, PHASE.OPEN);
 
   pushFeedEvent({ kind: 'ROUND_START', roundNum: nextNum, gameName: roundName });
+  dealRoundCards();
   toast(`Started Round ${nextNum}: ${roundName}`, 'success');
   commit();
   scrollFeedToBottom();
+}
+
+/**
+ * Every player who isn't inactive gets a round card (1 PT) from the endless Occupational Hazards deck, so
+ * nobody runs out of cards for good.
+ */
+function dealRoundCards() {
+  const round = state.round.number;
+  const dealt = state.players.filter((p) => !isInactive(p)).map((player) => {
+    const key = ROUND_CARD_DECK[Math.floor(Math.random() * ROUND_CARD_DECK.length)];
+    const card = addCard(cardFromTemplate(key), { owner: player.id, history: `Round card for ${player.name} (Round ${round})` });
+    return { player, card };
+  });
+  if (dealt.length === 0) return;
+  const list = dealt.map(({ player, card }) => html`${player.name}: <strong>${card.title}</strong>`).join(', ');
+  logEvent('green', html`<strong>Round cards dealt</strong> (+1 PT each): ${raw(list)}`, { icon: '🃏' });
+  const mine = dealt.find(({ player }) => player.id === session.playerId);
+  if (mine) toast(`🃏 Your round card: ${mine.card.title} (+1 PT)`, 'success');
 }

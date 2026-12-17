@@ -145,9 +145,8 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
           <div class="mb-2.5">
             <div class="font-display text-[8.5px] text-rust-deep uppercase mb-0.5">Achievement Trigger</div>
             <p class="${s.detailed ? 'text-[11px]' : 'text-[9px]'} font-semibold text-ink leading-snug bg-parchment border border-ink/30 rounded p-1.5">
-              ${card.trigger || 'Special table achievement.'}
+              ${card.trigger || 'Special table achievement.'}${card.awardKey ? ' Awarded by nomination and group vote.' : ''}
             </p>
-            ${card.awardKey && html`<p class="mt-1 ${s.detailed ? 'text-[10.5px]' : 'text-[9px]'} font-bold text-ink-soft">🗳️ Nominated and voted in by the table.</p>`}
           </div>
           ${card.effect && html`
             <div class="mb-2.5">
@@ -157,7 +156,7 @@ export function cardHTML(card, { size = 'md', ghostLabel = '', interactive = tru
           ${set && html`
             <div class="mb-2.5 ${s.detailed ? 'text-[10.5px]' : 'text-[9px]'} font-semibold text-ink-soft">
               <span class="font-display text-[8.5px] text-ink-muted uppercase">Set</span>
-              ${set.icon} ${set.name} (${setMembers(setKey).length} cards)${multiplier > 1 ? ` · counts ×${multiplier} for its owner` : ''}
+              ${set.icon} ${set.name} (${setMembers(setKey).length} cards)${set.noBonus ? ' · no set bonus' : ''}${multiplier > 1 ? ` · counts ×${multiplier} for its owner` : ''}
             </div>`}
           <div>
             <div class="font-display text-[8.5px] text-forest uppercase mb-1">Custody Trail</div>
