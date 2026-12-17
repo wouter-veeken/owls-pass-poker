@@ -136,7 +136,7 @@ function betCard(bet) {
     <div class="rounded-2xl border-2 border-ink ${mine ? 'bg-sage-pale' : 'bg-paper'} shadow-hard-2 p-3">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold text-ink-muted">${bigAvatar(bettor, 'w-4 h-4')} ${mine ? 'Your bet' : bettor?.name}</div>
+          <div class="flex items-center gap-1.5 text-[11px] font-bold text-ink-muted">${bigAvatar(bettor, 'w-4 h-4')} ${mine ? 'You bet:' : `${bettor?.name ?? 'Player'} bets:`}</div>
           <div class="font-display text-[15px] leading-snug text-ink mt-0.5">${bet.label}</div>
           <div class="mt-1">${stakeChips(bet.stakedCardIds)}</div>
         </div>

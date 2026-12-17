@@ -189,7 +189,7 @@ function betItem(evt) {
         <div class="flex items-center gap-1.5 text-xs min-w-0">
           ${avatar(bettor)}
           <span class="font-bold text-ink">${bettor?.name || 'Player'}</span>
-          <span class="text-ink-muted">bet:</span>
+          <span class="text-ink-muted">bets:</span>
           <span class="font-display text-xs text-ink truncate">${bet.label}</span>
         </div>
         ${betStatusPill(bet, isVoting)}
