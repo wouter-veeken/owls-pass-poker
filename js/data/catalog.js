@@ -45,9 +45,9 @@ export const CARD_CATALOG = {
     lore: '"It’s not a LAN until someone says: Facing Worlds?"',
   },
   frozen_pond: {
-    title: 'Frozen Pond', points: 4, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'frozen_pond',
+    title: 'Frozen Pond', points: 1, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'frozen_pond',
     trigger: MEMORY_TRIGGER,
-    effect: 'Once: when a bet with this card in the stake loses, the whole stake comes back. Then this card melts into the Bounty Pile.',
+    effect: 'Once: add this card to a bet to keep any other staked cards, even if you lose the bet. Frozen Pond then melts into the Bounty Pile.',
     lore: '"He didn’t fall in. We’re still disappointed."',
   },
   saturday_run: {
@@ -63,7 +63,7 @@ export const CARD_CATALOG = {
     lore: '"Dat doet-ie normaal nooit!"',
   },
   the_keet_years: {
-    title: 'De Keet', points: 2, category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'the_keet',
+    title: 'De Keet', points: 2, variablePoints: true, // its value changes during play (memory-effects.js) category: 'Memory', memory: true, set: 'random_access_memories', artKey: 'the_keet',
     trigger: MEMORY_TRIGGER,
     effect: 'Use it or lose it: +1 PT every time it’s staked, −1 PT every round it’s held in hand. Awarded at end of round.',
     lore: '"Before Ulenpas, there was the keet."',

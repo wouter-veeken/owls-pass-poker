@@ -30,10 +30,15 @@ export function sendToBountyAfterUse(cardIds, holderId) {
 export function protectLosingStake(stakeIds, ownerId) {
   const pond = findByKey(stakeIds, 'frozen_pond');
   if (!pond) return false;
-  moveCards(stakeIds.filter((id) => id !== pond.id), ownerId, `Saved by ${pond.title} (Round ${state.round.number})`);
+  const kept = moveCards(stakeIds.filter((id) => id !== pond.id), ownerId, `Saved by ${pond.title} (Round ${state.round.number})`);
   sendToBountyAfterUse([pond.id], ownerId);
-  logEvent('brown', html`got saved by 🧊 <strong>${pond.title}</strong>: the ice held! The whole stake came back, and ${pond.title} melted into the Bounty Pile.`, { actorId: ownerId });
-  toast(`🧊 ${pond.title} saved ${playerName(ownerId)}'s stake!`, 'success');
+  if (kept.length > 0) {
+    const titles = kept.map((c) => c.title).join(', ');
+    logEvent('brown', html`got saved by 🧊 <strong>${pond.title}</strong>: the ice held! Kept <strong>${titles}</strong>, and ${pond.title} melted into the Bounty Pile.`, { actorId: ownerId });
+    toast(`🧊 ${pond.title} saved ${playerName(ownerId)}'s other cards!`, 'success');
+  } else {
+    logEvent('brown', html`staked 🧊 <strong>${pond.title}</strong> on its own, so there was nothing to keep. It melted into the Bounty Pile.`, { actorId: ownerId });
+  }
   return true;
 }
 

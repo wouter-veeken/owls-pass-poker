@@ -105,7 +105,8 @@ export function replaceState(snapshot) {
 
 /**
  * Cards copy their text from the catalog (or their award) when they're made. Tables saved earlier (in this
- * browser or on the server) get the current titles and texts; points stay, because some cards change value.
+ * browser or on the server) get the current titles, texts and catalog prices, except for cards whose value
+ * changes during play (De Keet).
  */
 function refreshCatalogText(cards = []) {
   cards.forEach((card) => {
@@ -114,6 +115,7 @@ function refreshCatalogText(cards = []) {
     ['title', 'effect', 'lore'].forEach((field) => {
       if (template[field] !== undefined) card[field] = template[field];
     });
+    if (CARD_CATALOG[card.templateKey] && typeof template.points === 'number' && !template.variablePoints) card.points = template.points;
   });
 }
 
