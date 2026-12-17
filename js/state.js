@@ -72,6 +72,8 @@ const initialUi = () => ({
   selectedAwardKey: null,
   nomPolarity: 'PRAISE',
   registerAvatarKey: DEFAULT_AVATAR_KEY,
+  authNewName: null, // sign-in step 2: a new player's name
+  authPendingPin: null, // and the PIN they typed in step 1
   nextRoundName: null, // what this device typed for the next round's name
   mobileSheet: null, // phone view: which sheet is open ('slip', 'counter', 'hand', 'ranks', 'bounty', 'activity', 'more')
   mobileSheetAnimate: false,

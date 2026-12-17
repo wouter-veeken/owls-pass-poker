@@ -10,14 +10,14 @@ import { HAND_SORTS, renderHand } from './ui/hand.js';
 import { cosignAll, cosignNomination, nominateAward, submitCustomNomination } from './game/nominations.js';
 import { castBetVote, castPodiumVote, draftBountyCard, finishBountyDraft, quickSettleBet, quickSettlePodiumSlot } from './game/resolution.js';
 import { lockRound, startNewRound, startVoting, toggleReady } from './game/round.js';
-import { comeBack, noteAction, registerPlayer, signIn, signInByName, signOut, toggleAway } from './game/roster.js';
+import { comeBack, noteAction, registerPlayer, resetPin, signInWithPin, signOut, toggleAway } from './game/roster.js';
 import { clearAll, fillBountyPreview, fillHandPreview, loadDemo } from './game/table.js';
 import {
   clearWagerStaging, confirmCounterBet, counterBet, postBet, unstageCounterCard, unstageWagerCard,
 } from './game/wagers.js';
 import { PHASE } from './config.js';
 import { session, state, ui } from './state.js';
-import { runAction } from './sync.js';
+import { isShared, runAction } from './sync.js';
 import { getHumanPlayers, getCurrentPlayer, isInactive } from './selectors.js';
 import { hideAuthErrors, mustPickPlayer, openAuthModal, renderAuthModal, showAuthError } from './ui/auth-modal.js';
 import { byId, closeModal, closeTopModal, isModalOpen, openModal, toast } from './ui/dom.js';
@@ -70,22 +70,36 @@ const tableMove = (fn) => (data) => runAction(() => fn(data));
 
 async function submitSignIn() {
   hideAuthErrors();
-  const name = byId('signin-name-input').value;
-  const error = await runAction(() => signInByName(name));
-  if (error) showAuthError('signin', error);
+  const name = byId('auth-name-input').value;
+  const pin = byId('auth-pin-input').value.trim();
+  const result = (await runAction(() => signInWithPin(name, pin))) ?? {};
+  if (result.error) return showAuthError('signin', result.error);
+  if (result.newPlayer) {
+    // A name nobody has: step 2 confirms the PIN and picks an avatar.
+    ui.authNewName = result.newPlayer;
+    ui.authPendingPin = pin;
+    renderAuthModal();
+    setTimeout(() => byId(isShared() ? 'auth-pin-confirm' : 'register-avatar-picker').focus?.(), 50);
+  }
 }
 
 async function submitRegistration() {
   hideAuthErrors();
-  const name = byId('register-name-input').value;
+  const name = ui.authNewName;
+  const pin = ui.authPendingPin;
+  if (!name) return;
+  if (isShared() && byId('auth-pin-confirm').value.trim() !== pin) return showAuthError('register', 'The PINs don’t match. Type it again.');
   const avatarKey = ui.registerAvatarKey;
-  const { error, duplicate } = (await runAction(() => registerPlayer(name, avatarKey))) ?? {};
-  if (error) showAuthError('register', error);
-  if (duplicate) {
-    showAuthError('register', html`
-      "${duplicate.name}" is already registered!
-      <button type="button" data-action="sign-in" data-player-id="${duplicate.id}" class="underline ml-1 text-ink">Sign in as ${duplicate.name} instead →</button>`);
-  }
+  const { error } = (await runAction(() => registerPlayer(name, avatarKey, pin))) ?? {};
+  if (error) return showAuthError('register', error);
+  ui.authNewName = null;
+  ui.authPendingPin = null;
+}
+
+function openResetPin() {
+  setPlayerMenu(false);
+  byId('reset-pin-select').innerHTML = html`${getHumanPlayers().map((p) => html`<option value="${p.id}">${p.name}</option>`)}`;
+  openModal('reset-pin-modal');
 }
 
 // data-action -> handler(dataset of the clicked element)
@@ -100,6 +114,18 @@ const CLICK_ACTIONS = {
   'open-bounty': openBountyViewer,
   'open-nominate': openNominate,
   'open-clear-all': () => openModal('clear-all-modal'),
+  'open-reset-pin': openResetPin,
+  'confirm-reset-pin': () => {
+    const playerId = byId('reset-pin-select').value;
+    closeModal('reset-pin-modal');
+    runAction(() => resetPin(playerId));
+  },
+  'auth-back': () => {
+    ui.authNewName = null;
+    ui.authPendingPin = null;
+    hideAuthErrors();
+    renderAuthModal();
+  },
   'close-modal': ({ modal }) => closeModal(modal),
   'load-demo': tableMove(loadDemo),
   'confirm-clear-all': tableMove(clearAll),
@@ -173,7 +199,6 @@ const CLICK_ACTIONS = {
   'cosign-all': move(({ nomId }) => cosignAll(nomId)),
 
   // Roster
-  'sign-in': tableMove(({ playerId }) => signIn(playerId)),
   'submit-sign-in': submitSignIn,
   'submit-registration': submitRegistration,
   'pick-avatar': ({ avatar }) => {
@@ -241,8 +266,9 @@ const CHANGE_HANDLERS = {
 };
 
 const ENTER_HANDLERS = {
-  'signin-name-input': submitSignIn,
-  'register-name-input': submitRegistration,
+  'auth-name-input': () => (isShared() ? byId('auth-pin-input').focus() : submitSignIn()),
+  'auth-pin-input': submitSignIn,
+  'auth-pin-confirm': submitRegistration,
   'next-round-game-input': () => state.round.phase === PHASE.CLOSED && startRoundFrom('next-round-game-input'),
   'm-next-round-input': () => state.round.phase === PHASE.CLOSED && startRoundFrom('m-next-round-input'),
 };

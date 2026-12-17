@@ -59,9 +59,9 @@
           <button type="button" role="menuitem" data-action="open-my-album" class="menu-item">My album</button>
           <button type="button" role="menuitem" data-action="open-collection" class="menu-item">Card collection</button>
           <button type="button" role="menuitem" data-action="sign-out" data-shared-only class="menu-item">Not you? Sign out</button>
-          <button type="button" role="menuitem" data-action="open-auth" data-test-tool class="menu-item">Switch player</button>
           <div class="menu-divider" role="separator"></div>
           <button type="button" role="menuitem" data-action="load-demo" data-test-tool class="menu-item">Load demo table</button>
+          <button type="button" role="menuitem" data-action="open-reset-pin" data-shared-only class="menu-item">Reset a player’s PIN…</button>
           <button type="button" role="menuitem" data-action="open-clear-all" class="menu-item menu-item-danger">Clear the table…</button>
         </div>
       </div>
@@ -424,41 +424,44 @@
       <div class="p-4 border-b-[3px] border-ink bg-parchment flex items-center justify-between">
         <div>
           <h3 id="auth-title" class="font-display text-sm font-bold text-ink">WHO'S PLAYING?</h3>
-          <p class="text-[11px] font-semibold text-ink-muted">Pick your name, or register if you're new. No password needed.</p>
+          <p id="auth-subtitle" class="text-[11px] font-semibold text-ink-muted"></p>
         </div>
         <button type="button" id="auth-close" data-action="close-modal" data-modal="auth-modal" aria-label="Close" class="px-btn px-2 py-0.5 rounded-lg bg-clay font-display text-[10px]">✕</button>
       </div>
 
       <div class="p-4 space-y-4 max-h-[75vh] overflow-y-auto">
-        <div class="rounded-xl bg-oat border-2 border-ink/40 p-3 space-y-2.5">
-          <div class="font-display text-[10px] text-ink-warm">SIGN IN (PICK UP WHERE YOU LEFT OFF)</div>
-          <div>
-            <div class="text-[10px] font-bold text-ink-muted mb-1.5">Tap your name:</div>
-            <div id="auth-roster-list" class="flex flex-wrap gap-1.5"></div>
-          </div>
-          <div class="text-[10px] font-bold text-ink-muted">Or type it:</div>
-          <div class="flex gap-2">
-            <input id="signin-name-input" type="text" placeholder="Enter your registered name..." aria-label="Registered name"
-                   class="flex-1 rounded-xl bg-paper border-2 border-ink px-3 py-1.5 text-xs font-bold text-ink placeholder-ink-ghost focus:outline-none focus:bg-vellum" />
-            <button type="button" data-action="submit-sign-in" class="px-btn px-3 py-1.5 rounded-xl bg-sage hover:bg-sage-dark font-display text-[10px]">SIGN IN</button>
-          </div>
-          <div id="signin-error" class="hidden text-[11px] font-bold text-rust" role="alert"></div>
+        <!-- Step 1: name (and PIN on a shared table). A new name goes to step 2. -->
+        <div id="auth-sign-in-step" class="space-y-2.5">
+          <label class="block">
+            <span class="block text-[11px] font-bold text-ink-muted mb-1">Your name</span>
+            <input id="auth-name-input" type="text" maxlength="20" autocomplete="username" placeholder="e.g. Bas" class="w-full rounded-xl bg-paper border-2 border-ink px-3 py-2 text-sm font-bold text-ink placeholder-ink-ghost focus:outline-none focus:bg-vellum" />
+          </label>
+          <label class="block hidden" data-pin-field>
+            <span class="block text-[11px] font-bold text-ink-muted mb-1">Your 4-digit PIN</span>
+            <input id="auth-pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password" placeholder="••••" class="w-full rounded-xl bg-paper border-2 border-ink px-3 py-2 text-sm font-bold text-ink placeholder-ink-ghost focus:outline-none focus:bg-vellum tracking-[0.4em]" />
+          </label>
+          <div id="signin-error" class="hidden text-[11px] font-bold text-rust bg-clay-pale border border-rust rounded-lg px-2.5 py-1.5" role="alert"></div>
+          <button type="button" data-action="submit-sign-in" class="w-full px-btn py-2.5 rounded-xl bg-sage hover:bg-sage-dark font-display text-[12px] text-ink">PLAY</button>
         </div>
 
-        <div class="rounded-xl bg-sage-pale border-2 border-ink shadow-hard-3 p-3 space-y-2.5">
-          <div class="font-display text-[10px] text-forest">REGISTER NEW PLAYER (UNIQUE NAME)</div>
-          <input id="register-name-input" type="text" maxlength="20" placeholder="Choose a unique name (e.g., Bas)" aria-label="New player name"
-                 class="w-full rounded-xl bg-paper border-2 border-ink px-3 py-2 text-xs font-bold text-ink placeholder-ink-ghost focus:outline-none focus:bg-vellum" />
+        <!-- Step 2: a new player confirms their PIN and picks an avatar -->
+        <div id="auth-new-player-step" class="hidden rounded-xl bg-sage-pale border-2 border-ink shadow-hard-3 p-3 space-y-2.5">
+          <div class="font-display text-[11px] text-forest">NEW PLAYER: <span id="auth-new-name" class="text-ink"></span></div>
+          <label class="block hidden" data-pin-field>
+            <span class="block text-[11px] font-bold text-ink-warm mb-1">Type your PIN again</span>
+            <input id="auth-pin-confirm" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="••••" class="w-full rounded-xl bg-paper border-2 border-ink px-3 py-2 text-sm font-bold text-ink placeholder-ink-ghost focus:outline-none focus:bg-vellum tracking-[0.4em]" />
+          </label>
           <div>
-            <div class="text-[10px] font-bold text-ink-warm mb-1.5">Pick Pixel Avatar:</div>
+            <div class="text-[11px] font-bold text-ink-warm mb-1.5">Pick an avatar:</div>
             <div id="register-avatar-picker" class="flex items-center gap-2 flex-wrap"></div>
           </div>
           <div id="register-error" class="hidden text-[11px] font-bold text-rust bg-clay-pale border border-rust rounded-lg px-2.5 py-1.5" role="alert"></div>
-          <button type="button" data-action="submit-registration" class="w-full px-btn py-2 rounded-xl bg-gold hover:bg-gold-dark font-display text-[10.5px] font-bold text-ink">+ REGISTER &amp; DEAL STARTER HAND</button>
+          <button type="button" data-action="submit-registration" class="w-full px-btn py-2.5 rounded-xl bg-gold hover:bg-gold-dark font-display text-[11px] font-bold text-ink">+ JOIN &amp; DEAL STARTER HAND</button>
+          <button type="button" data-action="auth-back" class="text-[11px] font-bold text-ink-muted underline">← That’s not my name</button>
         </div>
 
         <div class="pt-1 flex items-center justify-between text-[10.5px] text-ink-muted">
-          <span>This device remembers who you are.</span>
+          <span>This device remembers you until you sign out.</span>
           <button type="button" data-action="load-demo" data-test-tool class="underline font-bold text-[#8a5a36] hover:text-rust">Load Rich Demo State</button>
         </div>
       </div>
@@ -466,6 +469,25 @@
   </div>
 
   <!-- Clear all confirmation -->
+  <div id="reset-pin-modal" data-backdrop-close role="dialog" aria-modal="true" aria-labelledby="reset-pin-title"
+       class="hidden fixed inset-0 z-[80] bg-ink/70 backdrop-blur-[3px] flex items-center justify-center p-4">
+    <div class="bg-paper px-box-lg rounded-2xl max-w-sm w-full overflow-hidden">
+      <div class="p-4 border-b-[3px] border-ink bg-gold flex items-center justify-between">
+        <h3 id="reset-pin-title" class="font-display text-sm font-bold text-ink">RESET A PIN?</h3>
+        <button type="button" data-action="close-modal" data-modal="reset-pin-modal" aria-label="Close" class="px-btn px-2 py-0.5 rounded-lg bg-paper font-display text-[10px]">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p class="text-xs font-bold text-ink leading-relaxed">Pick the player who forgot their PIN. They choose a new one the next time they sign in.</p>
+        <p class="text-[11px] font-semibold text-ink-muted">The feed shows who reset it.</p>
+        <select id="reset-pin-select" aria-label="Player" class="w-full rounded-xl bg-paper border-2 border-ink px-3 py-2 text-sm font-bold text-ink"></select>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" data-action="close-modal" data-modal="reset-pin-modal" class="px-btn px-3.5 py-2 rounded-xl bg-rail font-display text-[10px] text-ink">CANCEL</button>
+          <button type="button" data-action="confirm-reset-pin" class="px-btn px-4 py-2 rounded-xl bg-gold hover:bg-gold-dark font-display text-[10px] font-bold text-ink">RESET PIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="clear-all-modal" data-backdrop-close role="alertdialog" aria-modal="true" aria-labelledby="clear-all-title"
        class="hidden fixed inset-0 z-[80] bg-ink/70 backdrop-blur-[3px] flex items-center justify-center p-4">
     <div class="bg-paper px-box-lg rounded-2xl max-w-sm w-full overflow-hidden">
