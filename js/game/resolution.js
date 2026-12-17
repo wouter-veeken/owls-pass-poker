@@ -1,12 +1,13 @@
 // End-of-round resolution: the vote timer, podium votes, Yes/No bet votes, bet settlement
 // (1v1 steals, curse hot potatoes, Bounty Pile forfeits and bank payouts) and closing the round.
 
-import { EXACT_PLACE_BONUS, OUTCOME, OWNER, PHASE, PODIUM_POSITIONS, PRESCIENT_AFTER } from '../config.js';
+import { DRAFT_DURATION_S, EXACT_PLACE_BONUS, OUTCOME, OWNER, PHASE, PODIUM_POSITIONS, PRESCIENT_AFTER } from '../config.js';
+import { now } from '../core/clock.js';
 import { html, raw } from '../core/html.js';
 import { bankMintCard, cardFromTemplate, exactPlaceBonusCard, podiumCard } from '../model.js';
 import {
   countBetVotes, countPodiumVotes, getActivePodiumPositions, getBet, getBountyCards, getCard, getClaimedPodiumPlayerIds,
-  getPlayer, getResolution, getStrictMajority, isPodiumComplete, isPodiumDerivedBet, isVotingTimeUp, playerName, sumCardPoints,
+  getPlayer, getResolution, getStrictMajority, isDraftTimeUp, isPodiumComplete, isPodiumDerivedBet, isVotingTimeUp, playerName, sumCardPoints,
 } from '../selectors.js';
 import { addCard, emptyPodiumSlots, logEvent, moveCards, pushFeedEvent, session, state } from '../state.js';
 import { closeModal, rectOf, scrollFeedToBottom, toast } from '../ui/dom.js';
@@ -275,7 +276,7 @@ function payHouseWin(bet) {
   if (state.bountyDraft || getBountyCards().some((c) => c.points <= bet.points)) {
     const draft = { winnerId: bettor.id, betLabel: bet.label, totalPts: bet.points, remainingPts: bet.points, draftedTitles: [], returnToBounty: [] };
     if (state.bountyDraft) state.bountyDraftQueue.push(draft);
-    else state.bountyDraft = draft;
+    else openDraft(draft);
     sendToBountyAfterUse(afterDraft, bettor.id);
     renderBountyDraftModal();
     return;
@@ -327,7 +328,7 @@ export function finishBountyDraft() {
   while (state.bountyDraftQueue.length > 0) {
     const next = state.bountyDraftQueue.shift();
     if (getBountyCards().some((c) => c.points <= next.remainingPts)) {
-      state.bountyDraft = next;
+      openDraft(next);
       break;
     }
     closeDraft(next);
@@ -336,6 +337,16 @@ export function finishBountyDraft() {
   checkRoundCompletion();
   commit();
   scrollFeedToBottom();
+}
+
+/** Opens a winner's draft. A winner who doesn't finish in time gets the rest from the bank (see expireDraft). */
+function openDraft(draft) {
+  state.bountyDraft = { ...draft, endsAt: now() + DRAFT_DURATION_S * 1000 };
+}
+
+/** The round clock: a draft whose time is up ends as if its winner pressed finish, so the round can close. */
+export function expireDraft() {
+  if (isDraftTimeUp()) finishBountyDraft();
 }
 
 /** Ends a draft (no longer open): the bank mints what's left, and cards held back for it go to the Bounty Pile. */

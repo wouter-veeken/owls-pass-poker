@@ -2,12 +2,12 @@
 // otherwise (GitHub Pages, or a plain static server) the game is played on this device alone.
 
 import { initActions } from './actions.js';
-import { expireVotes } from './game/resolution.js';
+import { expireDraft, expireVotes } from './game/resolution.js';
 import { expireBetting } from './game/round.js';
 import { ensureIdentity, initPresenceTracking, markOnline } from './game/roster.js';
 import { loadDemo } from './game/table.js';
 import { pruneStaging, stageCardForCounterBet, stageCardForNewBet } from './game/wagers.js';
-import { getCurrentPlayer, hasOpenVotes, isBettingTimeUp, isVotingTimeUp } from './selectors.js';
+import { getCurrentPlayer, hasOpenVotes, isBettingTimeUp, isDraftTimeUp, isVotingTimeUp } from './selectors.js';
 import { loadLocalState } from './state.js';
 import { connectToServer, isServerEmpty, runAction } from './sync.js';
 import { byId, scrollFeedToBottom } from './ui/dom.js';
@@ -53,6 +53,7 @@ function tickRoundClock() {
   let move = null;
   if (isBettingTimeUp()) move = expireBetting;
   else if (isVotingTimeUp() && hasOpenVotes()) move = expireVotes;
+  else if (isDraftTimeUp()) move = expireDraft;
   if (!move) return;
   expiring = true;
   runAction(move).finally(() => {

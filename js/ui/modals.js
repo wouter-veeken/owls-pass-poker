@@ -2,12 +2,13 @@
 // The album, collection, Bounty Pile and leaderboard share the #player-modal shell.
 
 import { OWNER, PREVIEW_FILL_TARGET } from '../config.js';
+import { formatClock } from '../core/clock.js';
 import { html } from '../core/html.js';
 import { getAvatar } from '../data/art.js';
 import { CARD_CATALOG, getAward, SETS, setMembers } from '../data/catalog.js';
 import { awardCard, cardFromTemplate, cardIdentity, historyOf, makeCard, sumPoints } from '../model.js';
 import {
-  cardHolderId, getAllOwnedCards, getBountyCards, getCard, getGhostedCards, getPlayer, getPlayerPoints, getRankedPlayers,
+  cardHolderId, draftSecondsLeft, getAllOwnedCards, getBountyCards, getCard, getGhostedCards, getPlayer, getPlayerPoints, getRankedPlayers,
   getSetProgress, isCardDiscovered, playerName,
 } from '../selectors.js';
 import { session, state, ui } from '../state.js';
@@ -249,6 +250,7 @@ export function renderBountyDraftModal() {
   byId('bounty-draft-subtitle').textContent =
     `${playerName(draft.winnerId, 'Winner')} won "${draft.betLabel}"! Click forfeited Bounty cards to claim them first.`;
   byId('bounty-draft-remaining').textContent = `${draft.remainingPts} PT LEFT`;
+  document.querySelector('#bounty-draft-modal [data-countdown="draft"]').textContent = formatClock(draftSecondsLeft());
 
   byId('bounty-draft-cards').innerHTML = cards.length === 0
     ? html`<p class="text-sm font-bold text-ink-muted py-6">Bounty Pile is now empty!</p>`

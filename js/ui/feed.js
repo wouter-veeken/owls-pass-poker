@@ -8,7 +8,7 @@ import { getCardArt } from '../data/art.js';
 import { safeImageUrl, suggestNextRoundName } from '../model.js';
 import {
   betSecondsLeft, canCounterBet, countBetVotes, countPodiumVotes, cursePointsFor, getActivePlayers, getActivePodiumPositions,
-  getBet, getCard, getCards, getClaimedPodiumPlayerIds, getCounterStage, getNomination, getNominationQuorum,
+  draftSecondsLeft, getBet, getCard, getCards, getClaimedPodiumPlayerIds, getCounterStage, getNomination, getNominationQuorum,
   getPlayer, getResolution, getStrictMajority, isCurrentRoundBet, isPodiumComplete, isPodiumDerivedBet, playerName, sumCardPoints, voteSecondsLeft,
 } from '../selectors.js';
 import { freshEventIds, session, state, ui } from '../state.js';
@@ -569,9 +569,11 @@ export function renderFeed() {
 const timerPercent = (secs) => Math.max(0, Math.min(100, (secs / VOTE_DURATION_S) * 100));
 
 /** Updates every vote-timer readout in place (called each second without a full re-render). */
+const SECONDS_LEFT = { bet: betSecondsLeft, vote: voteSecondsLeft, draft: draftSecondsLeft };
+
 export function updateTimerDisplays() {
   document.querySelectorAll('[data-countdown]').forEach((el) => {
-    const left = el.dataset.countdown === 'bet' ? betSecondsLeft() : voteSecondsLeft();
+    const left = (SECONDS_LEFT[el.dataset.countdown] ?? voteSecondsLeft)();
     if (left === null) return;
     el.textContent = formatClock(left);
     el.classList.toggle('text-rust', left <= VOTE_URGENT_S);

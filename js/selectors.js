@@ -173,6 +173,15 @@ export const isBettingTimeUp = () => state.round.phase === PHASE.OPEN && Boolean
 export const voteSecondsLeft = () =>
   (state.round.voteEndsAt ? Math.max(0, Math.ceil((state.round.voteEndsAt - now()) / 1000)) : 0);
 
+/** Seconds left in the open bounty draft (0 for drafts saved without a deadline), or null without a draft. */
+export const draftSecondsLeft = () => {
+  const draft = state.bountyDraft;
+  if (!draft) return null;
+  return draft.endsAt ? Math.max(0, Math.ceil((draft.endsAt - now()) / 1000)) : 0;
+};
+
+export const isDraftTimeUp = () => draftSecondsLeft() === 0;
+
 export const isVotingTimeUp = () => state.round.phase === PHASE.VOTING && Boolean(state.round.voteEndsAt) && now() >= state.round.voteEndsAt;
 
 /** Podium spots or bets in the current round that haven't been settled. */

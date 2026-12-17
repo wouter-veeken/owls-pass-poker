@@ -6,6 +6,7 @@ export const SAVE_VERSION = 5;
 export const AWAY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes out of focus -> Away
 export const PRESENCE_POLL_MS = 15_000; // fallback check when background timers are throttled
 export const VOTE_DURATION_S = 60;
+export const DRAFT_DURATION_S = 60; // a house-bet winner's time to draft before the bank pays the rest
 export const BET_DURATION_S = 120; // betting closes this long after the round's first bet or ready-up
 export const VOTE_URGENT_S = 15;
 export const READY_RATIO = 0.75; // share of active players that must Ready up to auto-lock
