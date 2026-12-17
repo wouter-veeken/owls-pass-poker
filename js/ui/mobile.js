@@ -109,10 +109,18 @@ function statusBar() {
 
 /* ---------- Main area ---------- */
 
+/** A bet's staked cards as small chips; anyone can tap one to see the full card. */
+const stakeChips = (cardIds) => html`
+  <div class="flex flex-wrap gap-1">${cardIds.map(getCard).filter(Boolean).map((c) => html`
+    <button type="button" data-action="inspect-card" data-card-id="${c.id}"
+            class="inline-flex items-center gap-1 max-w-full rounded-lg border border-ink/40 bg-paper/80 pl-0.5 pr-1.5 py-0.5 text-[11px] font-semibold text-ink-soft">
+      ${thumb(c)}<span class="truncate">${c.title} (${c.points})</span>
+    </button>`)}
+  </div>`;
+
 function betCard(bet) {
   const mine = bet.bettorId === session.playerId;
   const bettor = getPlayer(bet.bettorId);
-  const stake = bet.stakedCardIds.map(getCard).filter(Boolean).map((c) => c.title).join(', ');
   let footer;
   if (bet.settled) {
     footer = html`<span class="font-display text-[11px] px-2 py-0.5 rounded-md border-2 border-ink ${OUTCOME_CLASS[bet.outcome] ?? ''}">${OUTCOME_LABEL[bet.outcome] ?? bet.outcome}</span>`;
@@ -130,7 +138,7 @@ function betCard(bet) {
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 text-[11px] font-bold text-ink-muted">${bigAvatar(bettor, 'w-4 h-4')} ${mine ? 'Your bet' : bettor?.name}</div>
           <div class="font-display text-[15px] leading-snug text-ink mt-0.5">${bet.label}</div>
-          <div class="text-[11px] font-semibold text-ink-muted mt-0.5 truncate">${stake}</div>
+          <div class="mt-1">${stakeChips(bet.stakedCardIds)}</div>
         </div>
         <span class="shrink-0 font-display text-sm px-2 py-0.5 rounded-lg bg-gold border-2 border-ink">${bet.points} PT</span>
       </div>
@@ -436,6 +444,7 @@ function counterSheet() {
     <div class="rounded-xl bg-parchment border-2 border-ink px-3 py-2">
       <div class="text-[11px] font-bold text-ink-muted">${bettor} bets ${bet.points} PT that:</div>
       <div class="font-display text-[15px]">${bet.label}</div>
+      <div class="my-1">${stakeChips(bet.stakedCardIds)}</div>
       <div class="text-[12px] font-semibold text-ink-muted">You say it won’t happen.</div>
     </div>
     <div class="flex items-center justify-between"><span class="font-display text-[11px] text-ink-muted">MATCH ${bet.points} PT</span>
